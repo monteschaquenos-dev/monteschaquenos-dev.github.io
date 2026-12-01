@@ -461,9 +461,38 @@ function activarBuscador() {
     estado('Para ver la lista de precios necesitás el link que te mandamos. <a href="' + pedirLink + '" target="_blank" rel="noopener">Pedilo por WhatsApp</a>.');
     return;
   }
-  fetch(FUNCION + '?c=' + encodeURIComponent(token))
+  // 1/12: al tocar "Mandar por WhatsApp", el pedido también queda guardado para el bot (función pedido-web), que se
+  // lo avisa a Víctor en Telegram para cargarlo con un botón. WhatsApp se abre igual, aunque esto falle.
+  document.getElementById('mandar').addEventListener('click', function () {
+    var items = [];
+    Object.keys(cantidades).forEach(function (cod) { var c = Number(cantidades[cod]) || 0; if (c > 0) items.push({ cod: cod, cant: c }); });
+    if (!items.length) return;
+    // Como texto simple (sin preflight de CORS) y con sendBeacon, que sigue aunque la página se vaya a WhatsApp.
+    // (1/12: el primer intento, fetch con JSON y keepalive, no llegó: el navegador no lo manda si necesita preflight)
+    var url = FUNCION.replace(/\/catalogo$/, '/pedido-web');
+    var cuerpo = JSON.stringify({ c: token, h: new URLSearchParams(location.search).get('h') || '', items: items });
+    var enviado = false;
+    try { enviado = !!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { enviado = false; }
+    if (!enviado) {
+      try { fetch(url, { method: 'POST', keepalive: true, body: cuerpo }).catch(function () {}); } catch (e) { /* sin red: el WhatsApp sale igual */ }
+    }
+  });
+
+  // 1/12 (Víctor): si el cliente vuelve a la lista después de un rato (la dejó abierta en el teléfono), se traen los
+  // precios de nuevo sin perder lo que ya cargó, para que no arme el pedido con precios viejos.
+  var cargadoEn = 0, primeraCarga = true;
+  var REFRESCO_MS = 60 * 60 * 1000;
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && cargadoEn && Date.now() - cargadoEn > REFRESCO_MS) cargar();
+  });
+  cargar();
+
+  function cargar() {
+  var refresco = !primeraCarga;
+  return fetch(FUNCION + '?c=' + encodeURIComponent(token), { cache: 'no-store' })
     .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
     .then(function (res) {
+      if (refresco && !res.ok) return; // al refrescar, si falla, queda lo que había
       if (!res.ok) {
         document.getElementById('saludo').textContent = 'Este link ya no está activo.';
         estado('Pedinos uno nuevo por <a href="' + pedirLink + '" target="_blank" rel="noopener">WhatsApp</a> y te lo mandamos.');
@@ -484,14 +513,22 @@ function activarBuscador() {
       nota.textContent = 'Precios en pesos argentinos' + (f ? ', actualizados al ' + f : '') + '.';
       nota.hidden = false;
       estado('');
+      // Lo que ya tenía cargado se mantiene (salvo productos que ya no están en la lista)
+      var vigentes = {};
+      productos.forEach(function (p) { vigentes[p.cod] = true; });
+      Object.keys(cantidades).forEach(function (cod) { if (!vigentes[cod]) delete cantidades[cod]; });
       dibujar();
-      activarBuscador();
+      if (primeraCarga) activarBuscador();
+      primeraCarga = false;
+      cargadoEn = Date.now();
       pintar();
     })
     .catch(function () {
+      if (refresco) return;
       document.getElementById('saludo').textContent = 'No pudimos cargar los precios.';
       estado('Revisá la conexión y volvé a abrir el link. Si sigue sin andar, escribinos por <a href="' + pedirLink + '" target="_blank" rel="noopener">WhatsApp</a>.');
     });
+  }
 })();
 </script>
 </body>
