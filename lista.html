@@ -478,9 +478,21 @@ function activarBuscador() {
     }
   });
 
-  fetch(FUNCION + '?c=' + encodeURIComponent(token))
+  // 1/12 (Víctor): si el cliente vuelve a la lista después de un rato (la dejó abierta en el teléfono), se traen los
+  // precios de nuevo sin perder lo que ya cargó, para que no arme el pedido con precios viejos.
+  var cargadoEn = 0, primeraCarga = true;
+  var REFRESCO_MS = 60 * 60 * 1000;
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && cargadoEn && Date.now() - cargadoEn > REFRESCO_MS) cargar();
+  });
+  cargar();
+
+  function cargar() {
+  var refresco = !primeraCarga;
+  return fetch(FUNCION + '?c=' + encodeURIComponent(token), { cache: 'no-store' })
     .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
     .then(function (res) {
+      if (refresco && !res.ok) return; // al refrescar, si falla, queda lo que había
       if (!res.ok) {
         document.getElementById('saludo').textContent = 'Este link ya no está activo.';
         estado('Pedinos uno nuevo por <a href="' + pedirLink + '" target="_blank" rel="noopener">WhatsApp</a> y te lo mandamos.');
@@ -501,14 +513,22 @@ function activarBuscador() {
       nota.textContent = 'Precios en pesos argentinos' + (f ? ', actualizados al ' + f : '') + '.';
       nota.hidden = false;
       estado('');
+      // Lo que ya tenía cargado se mantiene (salvo productos que ya no están en la lista)
+      var vigentes = {};
+      productos.forEach(function (p) { vigentes[p.cod] = true; });
+      Object.keys(cantidades).forEach(function (cod) { if (!vigentes[cod]) delete cantidades[cod]; });
       dibujar();
-      activarBuscador();
+      if (primeraCarga) activarBuscador();
+      primeraCarga = false;
+      cargadoEn = Date.now();
       pintar();
     })
     .catch(function () {
+      if (refresco) return;
       document.getElementById('saludo').textContent = 'No pudimos cargar los precios.';
       estado('Revisá la conexión y volvé a abrir el link. Si sigue sin andar, escribinos por <a href="' + pedirLink + '" target="_blank" rel="noopener">WhatsApp</a>.');
     });
+  }
 })();
 </script>
 </body>
