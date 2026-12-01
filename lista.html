@@ -467,12 +467,15 @@ function activarBuscador() {
     var items = [];
     Object.keys(cantidades).forEach(function (cod) { var c = Number(cantidades[cod]) || 0; if (c > 0) items.push({ cod: cod, cant: c }); });
     if (!items.length) return;
-    try {
-      fetch(FUNCION.replace(/\/catalogo$/, '/pedido-web'), {
-        method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ c: token, h: new URLSearchParams(location.search).get('h') || '', items: items })
-      }).catch(function () {});
-    } catch (e) { /* sin red: el WhatsApp sale igual */ }
+    // Como texto simple (sin preflight de CORS) y con sendBeacon, que sigue aunque la página se vaya a WhatsApp.
+    // (1/12: el primer intento, fetch con JSON y keepalive, no llegó: el navegador no lo manda si necesita preflight)
+    var url = FUNCION.replace(/\/catalogo$/, '/pedido-web');
+    var cuerpo = JSON.stringify({ c: token, h: new URLSearchParams(location.search).get('h') || '', items: items });
+    var enviado = false;
+    try { enviado = !!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { enviado = false; }
+    if (!enviado) {
+      try { fetch(url, { method: 'POST', keepalive: true, body: cuerpo }).catch(function () {}); } catch (e) { /* sin red: el WhatsApp sale igual */ }
+    }
   });
 
   fetch(FUNCION + '?c=' + encodeURIComponent(token))
