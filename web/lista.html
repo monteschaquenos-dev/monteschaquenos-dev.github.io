@@ -15,7 +15,7 @@
 <meta property="og:description" content="Lista de precios de Montes Chaqueños para comercios clientes.">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="css/estilo.css?v=20261127b">
+<link rel="stylesheet" href="css/estilo.css?v=20261202">
 </head>
 <body class="pg-lista">
 
@@ -31,6 +31,7 @@
 <section class="lista-hero">
   <h1 id="hola">Tu lista de precios</h1>
   <p id="saludo">Cargando los precios…</p>
+  <p class="bonif" id="bonif" hidden></p>
 </section>
 
 <div class="cat-barra">
@@ -511,6 +512,14 @@ function activarBuscador() {
       var nota = document.getElementById('nota');
       var f = res.d.actualizado ? res.d.actualizado.split('-').reverse().join('/') : null;
       nota.textContent = 'Precios en pesos argentinos' + (f ? ', actualizados al ' + f : '') + '.';
+      // 2/12: bonificación fija del cliente: los precios ya la incluyen
+      var bonif = document.getElementById('bonif');
+      var dto = Number(res.d.descuento) || 0;
+      bonif.hidden = !(dto > 0);
+      if (dto > 0) {
+        bonif.textContent = 'Tenés una bonificación del ' + String(dto).replace('.', ',') + '% en todos los productos. Los precios de esta lista ya la incluyen.';
+        nota.textContent += ' Con tu bonificación del ' + String(dto).replace('.', ',') + '% incluida.';
+      }
       nota.hidden = false;
       estado('');
       // Lo que ya tenía cargado se mantiene (salvo productos que ya no están en la lista)

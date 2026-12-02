@@ -234,6 +234,7 @@ body.escribiendo .barra-pedido{display:none}
 .pg-lista .lista-hero{background:var(--primary);color:#fff;padding:1.15rem 4% 1.25rem}
 .pg-lista .lista-hero h1{color:#fff;font-size:1.65rem;line-height:1.2;margin-bottom:.25rem}
 .pg-lista .lista-hero p{font-size:.9rem;font-weight:300;color:#e3e8df;margin:0}
+.pg-lista .lista-hero .bonif{display:inline-block;margin-top:.6rem;background:#f4d35e;color:#3b2f00;font-weight:600;font-size:.88rem;border-radius:.5rem;padding:.4rem .7rem}
 .pg-lista .cat-barra{top:0;padding:.55rem 4% .5rem;box-shadow:0 3px 10px rgba(0,0,0,.07)}
 .pg-lista .cat-barra-in{gap:.45rem}
 .pg-lista .buscador-caja{position:relative;display:block}
