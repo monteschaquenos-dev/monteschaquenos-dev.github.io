@@ -464,20 +464,60 @@ function activarBuscador() {
   }
   // 1/12: al tocar "Mandar por WhatsApp", el pedido también queda guardado para el bot (función pedido-web), que se
   // lo avisa a Víctor en Telegram para cargarlo con un botón. WhatsApp se abre igual, aunque esto falle.
+  // 3/12 (Vida Verde: su pedido no llegó al bot y nadie se enteró): el pedido queda guardado en el teléfono con un número
+  // de envío y se reintenta (al volver a la lista, cada 30 segundos y al abrirla de nuevo) hasta que la función
+  // contesta "ok". Con el número de envío, los reintentos no duplican el pedido.
+  var URL_PEDIDO = FUNCION.replace(/\/catalogo$/, '/pedido-web');
+  var CLAVE_PENDIENTES = 'pedidosSinConfirmar:' + token;
+  var VENCE_MS = 3 * 24 * 60 * 60 * 1000;
+  function leerPendientes() {
+    try { var l = JSON.parse(localStorage.getItem(CLAVE_PENDIENTES) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+  }
+  function guardarPendientes(l) {
+    try { if (l.length) localStorage.setItem(CLAVE_PENDIENTES, JSON.stringify(l)); else localStorage.removeItem(CLAVE_PENDIENTES); } catch (e) {}
+  }
+  function sacarPendiente(e) { guardarPendientes(leerPendientes().filter(function (p) { return p.e !== e; })); }
+  function nuevoEnvio() {
+    var a = new Uint8Array(12);
+    try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); }
+    return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  // Manda uno y espera la respuesta: "ok" (o un error que no se arregla reintentando) lo saca de los pendientes
+  function enviarPedido(p) {
+    var cuerpo = JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e });
+    // Como texto simple: sin preflight de CORS (1/12: con JSON el navegador no lo mandaba)
+    return fetch(URL_PEDIDO, { method: 'POST', keepalive: true, body: cuerpo })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (d) {
+        if (d && (d.ok || /^(link_invalido|link_vencido|sin_productos|formato)$/.test(d.error || ''))) sacarPendiente(p.e);
+      })
+      .catch(function () { /* sin red: queda pendiente y se reintenta */ });
+  }
+  var reintentando = false;
+  function reintentarPendientes() {
+    if (reintentando) return;
+    var ahora = Date.now();
+    var l = leerPendientes().filter(function (p) { return ahora - (p.ts || 0) < VENCE_MS; });
+    guardarPendientes(l);
+    if (!l.length) return;
+    reintentando = true;
+    Promise.all(l.map(enviarPedido)).then(function () { reintentando = false; }, function () { reintentando = false; });
+  }
   document.getElementById('mandar').addEventListener('click', function () {
     var items = [];
     Object.keys(cantidades).forEach(function (cod) { var c = Number(cantidades[cod]) || 0; if (c > 0) items.push({ cod: cod, cant: c }); });
     if (!items.length) return;
-    // Como texto simple (sin preflight de CORS) y con sendBeacon, que sigue aunque la página se vaya a WhatsApp.
-    // (1/12: el primer intento, fetch con JSON y keepalive, no llegó: el navegador no lo manda si necesita preflight)
-    var url = FUNCION.replace(/\/catalogo$/, '/pedido-web');
-    var cuerpo = JSON.stringify({ c: token, h: new URLSearchParams(location.search).get('h') || '', items: items });
-    var enviado = false;
-    try { enviado = !!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { enviado = false; }
-    if (!enviado) {
-      try { fetch(url, { method: 'POST', keepalive: true, body: cuerpo }).catch(function () {}); } catch (e) { /* sin red: el WhatsApp sale igual */ }
-    }
+    var p = { e: nuevoEnvio(), h: new URLSearchParams(location.search).get('h') || '', items: items, ts: Date.now() };
+    guardarPendientes(leerPendientes().concat([p]));
+    // sendBeacon sigue aunque la página se vaya a WhatsApp; el fetch trae la respuesta para saber si llegó.
+    try { if (navigator.sendBeacon) navigator.sendBeacon(URL_PEDIDO, new Blob([JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e })], { type: 'text/plain' })); } catch (e) {}
+    enviarPedido(p);
   });
+  // Reintentos: al abrir la lista, al volver de WhatsApp y cada 30 segundos mientras quede alguno sin confirmar
+  reintentarPendientes();
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') reintentarPendientes(); });
+  window.addEventListener('online', reintentarPendientes);
+  setInterval(function () { if (document.visibilityState === 'visible' && leerPendientes().length) reintentarPendientes(); }, 30000);
 
   // 1/12 (Víctor): si el cliente vuelve a la lista después de un rato (la dejó abierta en el teléfono), se traen los
   // precios de nuevo sin perder lo que ya cargó, para que no arme el pedido con precios viejos.
