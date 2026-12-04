@@ -270,7 +270,10 @@ function activarBuscador() {
       return '<article class="prod-card hab-fila" data-cod="' + esc(p.cod) + '" data-nombre="' + esc(p.nombre) + '" data-precio="' + (Number(p.precio) || 0) + '">' +
         '<div class="hab-foto">' + (foto ? '<img src="' + esc(foto) + '" alt="" loading="lazy">' : '<i class="fa-solid ' + info.icono + '" aria-hidden="true"></i>') + '</div>' +
         '<div class="hab-info"><div class="prod-nombre">' + esc(p.nombre) + '</div>' +
-        '<div class="hab-precio">' + pesos(p.precio) + '</div>' + (h.cant > 0 ? '<div class="hab-ultima">Última vez: ' + numero(h.cant) + '</div>' : '') + '</div>' +
+        '<div class="hab-precio">' + pesos(p.precio) + '</div>' +
+        // 4/12 (Víctor): que en lo que suele pedir también vea si subió o bajó, como en el resto de la lista
+        (p.antes ? '<div class="prod-cambio ' + (p.precio > p.antes ? 'sube' : 'baja') + '">' + (p.precio > p.antes ? '▲' : '▼') + ' antes ' + pesos(p.antes) + '</div>' : '') +
+        (h.cant > 0 ? '<div class="hab-ultima">Última vez: ' + numero(h.cant) + '</div>' : '') + '</div>' +
         controles(p) + '</article>';
     }).join('');
     return '<section class="habituales" id="habituales"><div class="hab-cab"><h2>Lo que sueles pedir</h2>' +
