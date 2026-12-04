@@ -16,6 +16,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="css/estilo.css?v=20261202">
+<style>
+/* 4/12: la constancia de que el pedido le llegó a Víctor (o el aviso de que todavía no) */
+.aviso-pedido{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3000;width:min(94vw,460px);background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 44px 14px 16px;border-left:6px solid var(--primary);color:var(--dark);font-size:.95rem;line-height:1.45}
+.aviso-pedido.mal{border-left-color:#c0392b}
+.aviso-pedido b{color:var(--primary)}
+.aviso-pedido.mal b{color:#c0392b}
+.aviso-pedido .detalle{display:block;margin-top:4px;color:var(--text);font-size:.85rem}
+.aviso-pedido .cerrar{position:absolute;top:6px;right:8px;background:none;border:0;font-size:1.4rem;line-height:1;color:var(--text);cursor:pointer;padding:6px}
+.aviso-pedido a{display:inline-block;margin-top:8px;color:#fff;background:#25D366;padding:6px 12px;border-radius:6px;text-decoration:none;font-weight:600}
+</style>
 </head>
 <body class="pg-lista">
 
@@ -70,6 +80,8 @@
     <button type="button" class="btn-vaciar" id="vaciar">Vaciar el pedido</button>
   </div>
 </div>
+
+<div class="aviso-pedido" id="aviso-pedido" role="status" aria-live="polite" hidden></div>
 
 <script>
 (function () {
@@ -489,7 +501,8 @@ function activarBuscador() {
     return fetch(URL_PEDIDO, { method: 'POST', keepalive: true, body: cuerpo })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (d) {
-        if (d && (d.ok || /^(link_invalido|link_vencido|sin_productos|formato)$/.test(d.error || ''))) sacarPendiente(p.e);
+        if (d && d.ok) { sacarPendiente(p.e); confirmado(p, d.id); return; }
+        if (d && /^(link_invalido|link_vencido|sin_productos|formato)$/.test(d.error || '')) sacarPendiente(p.e);
       })
       .catch(function () { /* sin red: queda pendiente y se reintenta */ });
   }
@@ -509,13 +522,60 @@ function activarBuscador() {
     if (!items.length) return;
     var p = { e: nuevoEnvio(), h: new URLSearchParams(location.search).get('h') || '', items: items, ts: Date.now() };
     guardarPendientes(leerPendientes().concat([p]));
+    setTimeout(revisarSinConfirmar, 20000);
     // sendBeacon sigue aunque la página se vaya a WhatsApp; el fetch trae la respuesta para saber si llegó.
     try { if (navigator.sendBeacon) navigator.sendBeacon(URL_PEDIDO, new Blob([JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e })], { type: 'text/plain' })); } catch (e) {}
     enviarPedido(p);
   });
+  // 4/12 (Víctor: Gramon mandó el pedido por la lista y no apretó enviar en WhatsApp): constancia en la pantalla del
+  // cliente. Cuando el servidor confirma, "✅ Víctor recibió tu pedido N° …" (queda a la vista un día, también si vuelve
+  // a abrir la lista). Si un pedido no se confirma en unos segundos, el aviso de que todavía no le llegó.
+  var CLAVE_CONFIRMADO = 'pedidoConfirmado:' + token;
+  var DIA_MS = 24 * 60 * 60 * 1000;
+  function hora(ts) {
+    var d = new Date(ts), hoy = new Date();
+    var h = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    return (d.toDateString() === hoy.toDateString() ? 'hoy' : d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })) + ' a las ' + h;
+  }
+  function mostrarAviso(html, mal) {
+    var a = document.getElementById('aviso-pedido');
+    a.innerHTML = html + '<button type="button" class="cerrar" aria-label="Cerrar">×</button>';
+    a.classList.toggle('mal', !!mal);
+    a.hidden = false;
+  }
+  document.getElementById('aviso-pedido').addEventListener('click', function (e) {
+    if (!e.target.closest('.cerrar')) return;
+    var a = document.getElementById('aviso-pedido');
+    a.hidden = true;
+    if (!a.classList.contains('mal')) { try { var c = JSON.parse(localStorage.getItem(CLAVE_CONFIRMADO) || 'null'); if (c) { c.visto = true; localStorage.setItem(CLAVE_CONFIRMADO, JSON.stringify(c)); } } catch (x) {} }
+  });
+  function avisoConfirmado(c) {
+    mostrarAviso('<b>✅ Víctor recibió tu pedido N° ' + esc(String(c.id)) + '</b><span class="detalle">' + c.n + (c.n === 1 ? ' producto' : ' productos') +
+      ' · ' + hora(c.ts) + '. No hace falta que mandes nada más.</span>');
+  }
+  function confirmado(p, id) {
+    var c = { id: id, n: p.items.length, ts: Date.now() };
+    try { localStorage.setItem(CLAVE_CONFIRMADO, JSON.stringify(c)); } catch (e) {}
+    avisoConfirmado(c);
+    revisar.hidden = true;
+  }
+  function revisarSinConfirmar() {
+    var viejo = leerPendientes().filter(function (p) { return Date.now() - (p.ts || 0) > 15000; })[0];
+    if (!viejo) return;
+    mostrarAviso('<b>⚠️ Todavía no pudimos confirmar que Víctor recibió tu pedido.</b><span class="detalle">Revisá que tengas internet: lo seguimos intentando solos. ' +
+      'Si en un rato no ves la confirmación, mandalo por WhatsApp.</span><a href="https://wa.me/' + WSP + '" target="_blank" rel="noopener">Abrir WhatsApp</a>', true);
+  }
+  // Al abrir la lista: la constancia del último pedido confirmado (si es de las últimas 24 horas y no la cerró)
+  try { var ult = JSON.parse(localStorage.getItem(CLAVE_CONFIRMADO) || 'null'); if (ult && !ult.visto && Date.now() - ult.ts < DIA_MS) avisoConfirmado(ult); } catch (e) {}
+
   // Reintentos: al abrir la lista, al volver de WhatsApp y cada 30 segundos mientras quede alguno sin confirmar
   reintentarPendientes();
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') reintentarPendientes(); });
+  setTimeout(revisarSinConfirmar, 8000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    reintentarPendientes();
+    setTimeout(revisarSinConfirmar, 8000);
+  });
   window.addEventListener('online', reintentarPendientes);
   setInterval(function () { if (document.visibilityState === 'visible' && leerPendientes().length) reintentarPendientes(); }, 30000);
 
