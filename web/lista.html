@@ -15,7 +15,7 @@
 <meta property="og:description" content="Lista de precios de Montes Chaqueños para comercios clientes.">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="css/estilo.css?v=20261202">
+<link rel="stylesheet" href="css/estilo.css?v=20261205">
 <style>
 /* 4/12: la constancia de que el pedido le llegó a Víctor (o el aviso de que todavía no) */
 .aviso-pedido{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3000;width:min(94vw,460px);background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 44px 14px 16px;border-left:6px solid var(--primary);color:var(--dark);font-size:.95rem;line-height:1.45}
@@ -43,6 +43,7 @@
   <p id="saludo">Cargando los precios…</p>
   <p class="bonif" id="bonif" hidden></p>
 </section>
+<section class="pendiente" id="pendiente" hidden></section>
 
 <div class="cat-barra">
   <div class="cat-barra-in">
@@ -74,6 +75,7 @@
       <tbody id="revisar-lista"></tbody>
       <tfoot><tr><td colspan="2">Total</td><td id="revisar-total"></td></tr></tfoot>
     </table>
+    <p class="revisar-pend" id="revisar-pend" hidden></p>
     <p class="revisar-nota">Precios de hoy. Si algún producto no está disponible, te avisamos antes de entregar.</p>
     <a class="btn-wsp" id="mandar" href="#" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Mandar por WhatsApp</a>
     <button type="button" class="btn-seguir" id="seguir">Seguir agregando</button>
@@ -92,6 +94,11 @@
   var cliente = '';
   var cantidades = {};
   var productos = [];
+  // 5/12 (Víctor: Gramon volvió a pedir lo que ya tenía pedido): lo pedido y todavía no entregado [{ cod, nombre, cant, desde }]
+  // y qué quiere hacer el cliente con eso: 'sumar' (el pedido nuevo se agrega) o 'anular' (el nuevo reemplaza al anterior)
+  var pendientes = [], modoPend = 'sumar';
+  function fechaCorta(f) { var x = String(f || '').slice(0, 10).split('-'); return x.length === 3 ? x[2] + '/' + x[1] : ''; }
+  function desdePend() { return pendientes.map(function (x) { return x.desde; }).filter(Boolean).sort()[0] || ''; }
   var habituales = []; // 27/11: lo que suele pedir este cliente [{ cod, cant }] (la cantidad de la última vez)
 
   // Dentro de su marca, el nombre sin la marca adelante (27/11): en "Las Quinas", "Miel Cremosa Orgánica 500 Gr"
@@ -388,8 +395,17 @@ function activarBuscador() {
     document.getElementById('resumen').textContent = pesos(total);
     // El pedido como una orden de compra (24/11, Víctor): cantidad, producto, precio, subtotal y total, en la pantalla y en el WhatsApp
     var quien = new URLSearchParams(location.search).get('h') || '';
+    var anula = pendientes.length && modoPend === 'anular';
     var texto = 'Hola Víctor! ' + (quien && cliente ? 'Soy ' + quien + ', de ' + cliente + '. ' : quien ? 'Soy ' + quien + '. ' : cliente ? 'Soy de ' + cliente + '. ' : '') + 'Te paso mi pedido:\n' + lineas.join('\n') +
-      (total ? '\n\nTotal aproximado: ' + pesos(total) : '');
+      (total ? '\n\nTotal aproximado: ' + pesos(total) : '') +
+      (anula ? '\n\nPor favor anulá mi pedido anterior (del ' + fechaCorta(desdePend()) + '): este lo reemplaza.' : '');
+    // Revisión: si el pedido nuevo repite algo que ya está pedido y sin entregar, se avisa; si reemplaza al anterior, también
+    var rp = document.getElementById('revisar-pend');
+    var repetidos = modoPend === 'sumar' ? pendientes.filter(function (x) { return (Number(cantidades[x.cod]) || 0) > 0; }) : [];
+    if (anula) rp.innerHTML = '<b>Este pedido reemplaza al anterior</b> (pendiente desde el ' + fechaCorta(desdePend()) + '), que queda anulado.';
+    else if (repetidos.length) rp.innerHTML = '<b>Ojo: esto ya lo tenés pedido y sin entregar:</b> ' +
+      repetidos.map(function (x) { return esc(numero(x.cant) + ' x ' + x.nombre); }).join(', ') + '. Si lo dejás, se suma a lo que ya pediste.';
+    rp.hidden = !(anula || repetidos.length);
     document.getElementById('mandar').href = 'https://wa.me/' + WSP + '?text=' + encodeURIComponent(texto);
     document.getElementById('revisar-lista').innerHTML = filas.join('');
     document.getElementById('revisar-total').textContent = pesos(total);
@@ -401,12 +417,47 @@ function activarBuscador() {
   document.querySelector('main').addEventListener('toggle', function (e) {
     if (e.target.matches && e.target.matches('details.marca') && e.target.open) dibujarMarca(e.target.dataset.orden);
   }, true);
+  // 5/12: recuadro arriba de la lista con lo pendiente de entrega y la elección sumar / anular
+  function dibujarPendiente() {
+    var caja = document.getElementById('pendiente');
+    caja.hidden = !pendientes.length;
+    if (!pendientes.length) { modoPend = 'sumar'; return; }
+    var hay = {};
+    productos.forEach(function (p) { hay[p.cod] = true; });
+    var copiables = pendientes.some(function (x) { return hay[x.cod]; });
+    caja.innerHTML = '<h2><i class="fa-solid fa-truck" aria-hidden="true"></i> Tenés un pedido pendiente de entrega</h2>' +
+      '<p class="pend-desde">Pedido desde el ' + fechaCorta(desdePend()) + '. Para no repetir productos, esto es lo que ya pediste y todavía no te entregamos:</p>' +
+      '<ul class="pend-lista">' + pendientes.map(function (x) { return '<li><b>' + esc(numero(x.cant)) + ' x</b> ' + esc(x.nombre) + '</li>'; }).join('') + '</ul>' +
+      '<p class="pend-preg">¿Qué querés hacer con el pedido que vas a armar?</p>' +
+      '<label class="pend-op"><input type="radio" name="modo-pend" value="sumar"' + (modoPend === 'sumar' ? ' checked' : '') + '> <span><b>Sumarlo</b> a lo que ya tengo pedido (pedí solo lo que te falte)</span></label>' +
+      '<label class="pend-op"><input type="radio" name="modo-pend" value="anular"' + (modoPend === 'anular' ? ' checked' : '') + '> <span><b>Anular el pedido anterior</b> y hacer uno nuevo</span></label>' +
+      (copiables ? '<button type="button" class="btn-copiar-pend" id="copiar-pend"' + (modoPend === 'anular' ? '' : ' hidden') + '><i class="fa-solid fa-copy" aria-hidden="true"></i> Cargar el pedido anterior para corregirlo</button>' : '');
+  }
+  document.getElementById('pendiente').addEventListener('change', function (e) {
+    if (e.target.name !== 'modo-pend') return;
+    modoPend = e.target.value === 'anular' ? 'anular' : 'sumar';
+    var b = document.getElementById('copiar-pend');
+    if (b) b.hidden = modoPend !== 'anular';
+    pintar();
+  });
+  document.getElementById('pendiente').addEventListener('click', function (e) {
+    var b = e.target.closest('#copiar-pend');
+    if (!b) return;
+    var hay = {};
+    productos.forEach(function (p) { hay[p.cod] = true; });
+    pendientes.forEach(function (x) { if (hay[x.cod] && x.cant > 0) cantidades[x.cod] = x.cant; });
+    pintar();
+    b.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Listo: está cargado abajo, cambiá lo que quieras';
+  });
   document.querySelector('main').addEventListener('click', function (e) {
     if (e.target.closest('#repetir')) {
-      habituales.forEach(function (h) { if (h.cant > 0) cantidades[h.cod] = h.cant; });
+      var yaPedido = {}, salteados = 0;
+      if (modoPend === 'sumar') pendientes.forEach(function (x) { yaPedido[x.cod] = true; });
+      habituales.forEach(function (h) { if (h.cant > 0) { if (yaPedido[h.cod]) salteados++; else cantidades[h.cod] = h.cant; } });
       pintar();
       var r = document.getElementById('repetir');
-      r.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Listo: cargamos lo de la última vez';
+      r.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Listo: cargamos lo de la última vez' +
+        (salteados ? ' (menos ' + salteados + (salteados === 1 ? ' que ya tenés pedido)' : ' que ya tenés pedidos)') : '');
       return;
     }
     var b = e.target.closest('button[data-d]');
@@ -499,7 +550,7 @@ function activarBuscador() {
   }
   // Manda uno y espera la respuesta: "ok" (o un error que no se arregla reintentando) lo saca de los pendientes
   function enviarPedido(p) {
-    var cuerpo = JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e });
+    var cuerpo = JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e, anular: !!p.anular });
     // Como texto simple: sin preflight de CORS (1/12: con JSON el navegador no lo mandaba)
     return fetch(URL_PEDIDO, { method: 'POST', keepalive: true, body: cuerpo })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
@@ -523,11 +574,11 @@ function activarBuscador() {
     var items = [];
     Object.keys(cantidades).forEach(function (cod) { var c = Number(cantidades[cod]) || 0; if (c > 0) items.push({ cod: cod, cant: c }); });
     if (!items.length) return;
-    var p = { e: nuevoEnvio(), h: new URLSearchParams(location.search).get('h') || '', items: items, ts: Date.now() };
+    var p = { e: nuevoEnvio(), h: new URLSearchParams(location.search).get('h') || '', items: items, ts: Date.now(), anular: !!(pendientes.length && modoPend === 'anular') };
     guardarPendientes(leerPendientes().concat([p]));
     setTimeout(revisarSinConfirmar, 20000);
     // sendBeacon sigue aunque la página se vaya a WhatsApp; el fetch trae la respuesta para saber si llegó.
-    try { if (navigator.sendBeacon) navigator.sendBeacon(URL_PEDIDO, new Blob([JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e })], { type: 'text/plain' })); } catch (e) {}
+    try { if (navigator.sendBeacon) navigator.sendBeacon(URL_PEDIDO, new Blob([JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e, anular: p.anular })], { type: 'text/plain' })); } catch (e) {}
     enviarPedido(p);
   });
   // 4/12 (Víctor: Gramon mandó el pedido por la lista y no apretó enviar en WhatsApp): constancia en la pantalla del
@@ -624,6 +675,8 @@ function activarBuscador() {
         nota.textContent += ' Con tu bonificación del ' + String(dto).replace('.', ',') + '% incluida.';
       }
       nota.hidden = false;
+      pendientes = res.d.pendientes || [];
+      dibujarPendiente();
       estado('');
       // Lo que ya tenía cargado se mantiene (salvo productos que ya no están en la lista)
       var vigentes = {};

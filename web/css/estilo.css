@@ -332,3 +332,16 @@ body.escribiendo .barra-pedido{display:none}
 .pg-publico .cta-pie h2{color:#fff;font-size:1.4rem;margin-bottom:.3rem}
 .pg-publico .cta-pie p{font-size:.88rem;color:#dfe6da;margin-bottom:.9rem}
 .pg-publico .cta-pie .btn-wsp{justify-content:center;border-radius:22px;padding:.75rem 1.3rem}
+/* 5/12: lista del cliente, pedido pendiente de entrega arriba de la lista (sumar o anular) */
+.pg-lista .pendiente{margin:.8rem 4% 0;background:#fff8e1;border:1.5px solid #f0c64a;border-radius:.75rem;padding:.85rem 1rem;color:#3b2f00}
+.pg-lista .pendiente h2{font-size:1.02rem;margin:0 0 .3rem;color:#5a4300;font-family:inherit;font-weight:700}
+.pg-lista .pendiente h2 i{margin-right:.35rem}
+.pg-lista .pend-desde,.pg-lista .pend-preg{font-size:.88rem;margin:.2rem 0 .4rem}
+.pg-lista .pend-preg{font-weight:600;margin-top:.6rem}
+.pg-lista .pend-lista{margin:0 0 .2rem;padding-left:1.1rem;font-size:.88rem;max-height:11rem;overflow:auto}
+.pg-lista .pend-lista li{margin:.12rem 0}
+.pg-lista .pend-op{display:flex;gap:.5rem;align-items:flex-start;font-size:.9rem;padding:.45rem .55rem;margin:.3rem 0;background:#fff;border:1px solid #ecdca8;border-radius:.5rem;cursor:pointer}
+.pg-lista .pend-op input{margin-top:.2rem;accent-color:var(--primary)}
+.pg-lista .btn-copiar-pend{margin-top:.4rem;border:1.5px solid var(--primary);background:#fff;color:var(--primary);border-radius:20px;padding:.4rem .9rem;font-size:.85rem;font-weight:600;cursor:pointer}
+.pg-lista .revisar-pend{background:#fff8e1;border:1px solid #f0c64a;border-radius:.5rem;padding:.5rem .7rem;font-size:.86rem;color:#3b2f00;margin:.5rem 0}
+.pg-lista .lista-hero .bonif[hidden],.pg-lista .pendiente[hidden],.pg-lista .revisar-pend[hidden]{display:none}
