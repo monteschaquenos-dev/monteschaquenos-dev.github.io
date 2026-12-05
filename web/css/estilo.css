@@ -345,3 +345,5 @@ body.escribiendo .barra-pedido{display:none}
 .pg-lista .btn-copiar-pend{margin-top:.4rem;border:1.5px solid var(--primary);background:#fff;color:var(--primary);border-radius:20px;padding:.4rem .9rem;font-size:.85rem;font-weight:600;cursor:pointer}
 .pg-lista .revisar-pend{background:#fff8e1;border:1px solid #f0c64a;border-radius:.5rem;padding:.5rem .7rem;font-size:.86rem;color:#3b2f00;margin:.5rem 0}
 .pg-lista .lista-hero .bonif[hidden],.pg-lista .pendiente[hidden],.pg-lista .revisar-pend[hidden]{display:none}
+.pg-lista .hab-sub{font-size:.82rem;color:#7a705e;margin:-.3rem 0 0}
+.pg-lista .hab-pend{font-size:.74rem;font-weight:600;color:#8a6400;margin-top:.1rem}

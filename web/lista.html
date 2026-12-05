@@ -15,7 +15,7 @@
 <meta property="og:description" content="Lista de precios de Montes Chaqueños para comercios clientes.">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="css/estilo.css?v=20261205">
+<link rel="stylesheet" href="css/estilo.css?v=20261205b">
 <style>
 /* 4/12: la constancia de que el pedido le llegó a Víctor (o el aviso de que todavía no) */
 .aviso-pedido{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3000;width:min(94vw,460px);background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 44px 14px 16px;border-left:6px solid var(--primary);color:var(--dark);font-size:.95rem;line-height:1.45}
@@ -265,13 +265,22 @@ function activarBuscador() {
       '<button type="button" data-d="1" aria-label="Agregar uno">+</button></div></div>';
   }
 
-  // "Lo que sueles pedir" (27/11): los productos de sus últimos pedidos, con un botón para cargar las cantidades
-  // de la última vez. Arriba de todo, así el pedido de siempre se arma en dos toques.
+  // "Lo que sueles pedir" (27/11): los productos de sus últimos pedidos, arriba de todo para sumarlos rápido.
+  // 5/12 (Víctor: "nadie repite un pedido igual"): sin botón de repetir el pedido; cada producto dice con qué frecuencia
+  // lo pide (en cuántos de sus pedidos de los últimos 3 meses), la cantidad y fecha de la última vez y si ya lo tiene pedido.
+  function frecuencia(h) {
+    var f = h.fecha ? fechaCorta(h.fecha) : '';
+    var ult = h.cant > 0 ? numero(h.cant) + (f ? ' (' + f + ')' : '') : f;
+    if (h.de > 1 && h.veces > 1) return 'En ' + h.veces + ' de tus últimos ' + h.de + ' pedidos' + (ult ? ' · última vez: ' + ult : '');
+    return ult ? 'Última vez: ' + ult : '';
+  }
   function seccionHabituales() {
     var porCod = {};
     productos.forEach(function (p) { porCod[p.cod] = p; });
     var lista = habituales.filter(function (h) { return porCod[h.cod]; });
     if (!lista.length) return '';
+    var pendPorCod = {};
+    pendientes.forEach(function (x) { pendPorCod[x.cod] = x.cant; });
     var filas = lista.map(function (h) {
       var p = porCod[h.cod], foto = fotoDe(p), info = SECCIONES[p.orden] || { icono: 'fa-basket-shopping' };
       return '<article class="prod-card hab-fila" data-cod="' + esc(p.cod) + '" data-nombre="' + esc(p.nombre) + '" data-precio="' + (Number(p.precio) || 0) + '">' +
@@ -280,11 +289,12 @@ function activarBuscador() {
         '<div class="hab-precio">' + pesos(p.precio) + '</div>' +
         // 4/12 (Víctor): que en lo que suele pedir también vea si subió o bajó, como en el resto de la lista
         (p.antes ? '<div class="prod-cambio ' + (p.precio > p.antes ? 'sube' : 'baja') + '">' + (p.precio > p.antes ? '▲' : '▼') + ' antes ' + pesos(p.antes) + '</div>' : '') +
-        (h.cant > 0 ? '<div class="hab-ultima">Última vez: ' + numero(h.cant) + '</div>' : '') + '</div>' +
+        '<div class="hab-ultima">' + frecuencia(h) + '</div>' +
+        (pendPorCod[h.cod] ? '<div class="hab-pend">Ya pedido, sin entregar: ' + numero(pendPorCod[h.cod]) + '</div>' : '') + '</div>' +
         controles(p) + '</article>';
     }).join('');
     return '<section class="habituales" id="habituales"><div class="hab-cab"><h2>Lo que sueles pedir</h2>' +
-      '<button type="button" class="btn-repetir" id="repetir"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Pedir lo mismo que la última vez</button></div>' +
+      '<p class="hab-sub">Tus productos de los últimos 3 meses, para sumarlos rápido.</p></div>' +
       filas + '</section>';
   }
 
@@ -450,16 +460,6 @@ function activarBuscador() {
     b.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Listo: está cargado abajo, cambiá lo que quieras';
   });
   document.querySelector('main').addEventListener('click', function (e) {
-    if (e.target.closest('#repetir')) {
-      var yaPedido = {}, salteados = 0;
-      if (modoPend === 'sumar') pendientes.forEach(function (x) { yaPedido[x.cod] = true; });
-      habituales.forEach(function (h) { if (h.cant > 0) { if (yaPedido[h.cod]) salteados++; else cantidades[h.cod] = h.cant; } });
-      pintar();
-      var r = document.getElementById('repetir');
-      r.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Listo: cargamos lo de la última vez' +
-        (salteados ? ' (menos ' + salteados + (salteados === 1 ? ' que ya tenés pedido)' : ' que ya tenés pedidos)') : '');
-      return;
-    }
     var b = e.target.closest('button[data-d]');
     if (!b) return;
     var cod = b.closest('.prod-card').dataset.cod;
