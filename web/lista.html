@@ -15,7 +15,7 @@
 <meta property="og:description" content="Lista de precios de Montes Chaqueños para comercios clientes.">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="css/estilo.css?v=20261205b">
+<link rel="stylesheet" href="css/estilo.css?v=20261209">
 <style>
 /* 4/12: la constancia de que el pedido le llegó a Víctor (o el aviso de que todavía no) */
 .aviso-pedido{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3000;width:min(94vw,460px);background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 44px 14px 16px;border-left:6px solid var(--primary);color:var(--dark);font-size:.95rem;line-height:1.45}
@@ -126,9 +126,50 @@
 // revisar todo"). filtro: '' (todos), 'sube' o 'baja'.
 var filtro = '';
 function norm(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+// Buscador por palabras (9/12, Víctor: "puse jugo de arándano de 1,5 litros sin azúcar y no lo encuentra … que busque
+// por parecidos"). Cada palabra de la búsqueda tiene que estar en el producto (o su marca), en cualquier orden:
+// sin tildes, singular o plural, "1,5" = "1.5", "litros/lts/l", "gramos/gr/g", "s/az" = "sin azúcar", y se perdona
+// una letra de más o de menos en las palabras largas. "de", "la", "con"… no cuentan.
+var VACIAS = { de: 1, del: 1, la: 1, el: 1, los: 1, las: 1, y: 1, x: 1, para: 1, por: 1, en: 1, un: 1, una: 1, al: 1 };
+function palabras(t) {
+  return norm(t).replace(/(\d),(\d)/g, '$1.$2')
+    .replace(/\bs\s*\/\s*az(ucar)?\b/g, ' sinazucar ').replace(/\bsin\s+azucar\b/g, ' sinazucar ')
+    .replace(/\bc\s*\//g, ' con ').replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2')
+    .split(/[^a-z0-9.]+/).map(function (w) { return w.replace(/^\.+|\.+$/g, ''); })
+    .map(function (w) {
+      if (/^(litros?|lts?|l)$/.test(w)) return 'l';
+      if (/^(gramos?|grs?|g)$/.test(w)) return 'g';
+      if (/^(kilos?|kgs?)$/.test(w)) return 'kg';
+      if (/^(cc|ml|cm3)$/.test(w)) return 'cc';
+      return w;
+    }).filter(function (w) { return w && !VACIAS[w]; });
+}
+function raiz(w) { return /^\d/.test(w) || w.length < 4 ? w : w.replace(/(es|s)$/, ''); }
+function casi(a, b) { // una letra de diferencia (para palabras de 5 letras o más)
+  if (Math.abs(a.length - b.length) > 1 || a.length < 5) return false;
+  var i = 0, j = 0, d = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++d > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return d + (a.length - i) + (b.length - j) <= 1;
+}
+function coincide(qPalabras, texto) {
+  if (!qPalabras.length) return true;
+  var ws = palabras(texto).map(raiz);
+  return qPalabras.every(function (q) {
+    var r = raiz(q);
+    return ws.some(function (w) {
+      if (/^\d/.test(r)) return w === r || (w.indexOf(r) === 0 && !/^\d/.test(w.slice(r.length)));
+      return w.indexOf(r) === 0 || (r.length >= 4 && r.indexOf(w) === 0 && w.length >= 4) || casi(w, r);
+    });
+  });
+}
 function cambioDeProducto(p) { return !p.antes ? '' : p.precio > p.antes ? 'sube' : p.precio < p.antes ? 'baja' : ''; }
 function filtrar() {
   var q = norm(document.getElementById('buscador').value.trim()), visibles = 0, activo = !!(q || filtro);
+  var qp = palabras(q);
   Array.prototype.forEach.call(document.querySelectorAll('details.marca'), function (d) {
     var m = marcas[d.dataset.orden];
     if (!activo) {
@@ -138,7 +179,7 @@ function filtrar() {
     }
     var marcaCoincide = !!q && norm(m.nombre).indexOf(q) !== -1;
     var hay = (!q || q.length >= 2) && m.items.some(function (p) {
-      return (!q || marcaCoincide || norm(p.nombre).indexOf(q) !== -1) && (!filtro || cambioDeProducto(p) === filtro);
+      return (!q || marcaCoincide || coincide(qp, p.nombre + ' ' + m.nombre)) && (!filtro || cambioDeProducto(p) === filtro);
     });
     if (hay) {
       dibujarMarca(d.dataset.orden);
@@ -151,7 +192,7 @@ function filtrar() {
   if (hab) hab.style.display = activo ? 'none' : '';
   Array.prototype.forEach.call(document.querySelectorAll('details.marca .prod-card'), function (t) {
     var marca = t.closest('details.marca');
-    var okQ = !q || t.dataset.busca.indexOf(q.replace(/[^a-z0-9]+/g, '-')) !== -1 || norm(t.dataset.todos).indexOf(q) !== -1 ||
+    var okQ = !q || coincide(qp, t.dataset.todos + ' ' + (marca ? marcas[marca.dataset.orden].nombre : '')) ||
       (marca && marca.dataset.marcaCoincide === '1'); // "tucangua" muestra todo lo de esa marca
     var ok = okQ && (!filtro || (t.dataset.cambio || '').indexOf(filtro) !== -1);
     t.style.display = ok ? '' : 'none';
@@ -206,7 +247,8 @@ function activarBuscador() {
   function agrupar(items) {
     var porBase = {}, salida = [];
     items.forEach(function (p) {
-      var x = partir(p.nombre), clave = x.pres ? slug(x.base) : 'solo-' + p.cod;
+      // 9/12 (Víctor: "separá las presentaciones, a los clientes los confunde"): una tarjeta por producto
+      var x = partir(p.nombre), clave = 'solo-' + p.cod;
       if (!porBase[clave]) { porBase[clave] = { base: x.base, variantes: [] }; salida.push(porBase[clave]); }
       porBase[clave].variantes.push({ p: p, pres: x.pres });
     });
