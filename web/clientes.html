@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Clientes · Montes Chaqueños</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  /* Mini app de Telegram: se abre desde /clientes en el bot. Toma los colores del tema de Telegram (claro u oscuro). */
+  :root {
+    --fondo: var(--tg-theme-secondary-bg-color, #f1f1f4);
+    --tarjeta: var(--tg-theme-bg-color, #fff);
+    --texto: var(--tg-theme-text-color, #111);
+    --suave: var(--tg-theme-hint-color, #8a8a8e);
+    --acento: var(--tg-theme-button-color, #7a1f2b);
+    --acento-texto: var(--tg-theme-button-text-color, #fff);
+    --link: var(--tg-theme-link-color, #2a7ae2);
+    --rojo: #d64545; --verde: #2e9e5b; --amarillo: #c98a00;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  [hidden] { display: none !important; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--fondo); padding: 10px 12px 6px; }
+  #buscar { width: 100%; padding: 11px 14px; border-radius: 12px; border: none; background: var(--tarjeta); color: var(--texto); font-size: 16px; outline: none; }
+  #filtros { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
+  #filtros::-webkit-scrollbar { display: none; }
+  .chip { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--suave) 45%, transparent); background: transparent; color: var(--texto); font-size: 14px; }
+  .chip.sel { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
+  #cuenta { font-size: 13px; color: var(--suave); padding: 4px 2px 0; }
+  main { padding: 0 12px calc(90px + env(safe-area-inset-bottom)); }
+  .fila { display: flex; align-items: center; gap: 10px; background: var(--tarjeta); padding: 11px 13px; border-radius: 12px; margin-top: 6px; }
+  .fila .dat { flex: 1; min-width: 0; }
+  .fila .nom { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fila .sub { font-size: 13px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fila .der { text-align: right; font-size: 13px; white-space: nowrap; }
+  .debe { color: var(--rojo); font-weight: 600; }
+  .marca { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 6px; margin-left: 4px; vertical-align: 1px; font-weight: 600; }
+  .m-pot { background: #e6f0ff; color: #2a5cb8; } .m-baja { background: #eee; color: #777; } .m-part { background: #f3e8ff; color: #7b3bb5; }
+  .m-pend { background: #fff3d6; color: #8a6100; }
+  .caja { background: var(--tarjeta); border-radius: 14px; padding: 14px; margin-top: 10px; }
+  .caja h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  h2 { margin: 14px 2px 2px; font-size: 21px; }
+  .linea { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid color-mix(in srgb, var(--suave) 18%, transparent); font-size: 15px; }
+  .linea:last-child { border-bottom: none; }
+  .linea > span:first-child { color: var(--suave); }
+  .linea > span:last-child { text-align: right; }
+  .botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .btn { flex: 1 1 auto; padding: 10px 12px; border-radius: 10px; border: none; background: color-mix(in srgb, var(--acento) 12%, transparent); color: var(--acento); font-size: 15px; font-weight: 600; text-align: center; }
+  .btn.lleno { background: var(--acento); color: var(--acento-texto); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+  .stats b { display: block; font-size: 17px; }
+  .stats small { color: var(--suave); font-size: 12px; }
+  label.campo { display: block; margin-top: 10px; font-size: 13px; color: var(--suave); }
+  label.campo input, label.campo select { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--suave) 35%, transparent); background: var(--fondo); color: var(--texto); font-size: 16px; }
+  .sw { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--suave) 18%, transparent); }
+  .sw:last-child { border-bottom: none; }
+  .sw small { display: block; color: var(--suave); font-size: 12px; }
+  .sw input { flex: none; width: 46px; height: 26px; accent-color: var(--acento); }
+  #nuevoBtn { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; border: none; background: var(--acento); color: var(--acento-texto); font-size: 30px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  #aviso { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: rgba(20,20,20,.9); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 90%; text-align: center; }
+  .vacio { text-align: center; color: var(--suave); padding: 40px 10px; }
+  .chica { font-size: 13px; color: var(--suave); }
+</style>
+</head>
+<body>
+
+<section id="vLista">
+  <header>
+    <input id="buscar" type="search" placeholder="Buscar cliente, zona, contacto o teléfono" autocomplete="off">
+    <div id="filtros"></div>
+    <div id="cuenta"></div>
+  </header>
+  <main id="filas"><div class="vacio">Cargando…</div></main>
+  <button id="nuevoBtn" title="Cliente nuevo">+</button>
+</section>
+
+<section id="vFicha" hidden><main id="ficha"></main></section>
+<section id="vEditar" hidden><main id="editar"></main></section>
+
+<div id="aviso" hidden></div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const q = new URLSearchParams(location.search);
+const TOKEN = q.get('t') || '';
+const API = q.get('api') || '';
+const BASE_WEB = location.href.split('/web/')[0] + '/web/';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plata = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-AR');
+const fecha = f => { if (!f) return '—'; const [a, m, d] = String(f).slice(0, 10).split('-'); return `${d}/${m}/${a.slice(2)}`; };
+const dias = f => f ? Math.floor((Date.now() - new Date(String(f).slice(0, 10) + 'T12:00:00').getTime()) / 864e5) : null;
+const sinAcentos = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const vibrar = t => { try { tg && tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+
+function aviso(txt, ms = 2600) {
+  const a = $('#aviso'); a.textContent = txt; a.hidden = false;
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => { a.hidden = true; }, ms);
+}
+
+async function api(accion, extra = {}) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: TOKEN, accion, ...extra }) });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) { const err = new Error(d.error || 'No pude conectarme.'); err.datos = d; throw err; }
+  return d;
+}
+
+// Telefono a número de WhatsApp (igual que lib/whatsapp.js)
+function numeroWa(tel) {
+  let d = String(tel || '').replace(/\D/g, '');
+  if (!d) return null;
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('54')) { d = d.slice(2); if (d.startsWith('9')) d = d.slice(1); }
+  if (d.startsWith('0')) d = d.slice(1);
+  if (d.length === 12 && d.startsWith('11') && d.slice(2, 4) === '15') d = '11' + d.slice(4);
+  if (d.length === 8) d = '11' + d;
+  return d.length === 10 ? '549' + d : null;
+}
+function abrir(url) { if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank'); }
+function abrirWa(tel, texto) {
+  const n = numeroWa(tel); if (!n) return aviso('Ese teléfono no es válido.');
+  const url = `https://wa.me/${n}` + (texto ? `?text=${encodeURIComponent(texto)}` : '');
+  if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank');
+}
+const primerNombre = c => String(c || '').trim().split(/\s+/)[0] || '';
+
+// ---------- Navegación (botón Atrás de Telegram) ----------
+let pila = ['lista'];
+function mostrar(vista) {
+  for (const v of ['Lista', 'Ficha', 'Editar']) $('#v' + v).hidden = v.toLowerCase() !== vista;
+  if (tg) { if (pila.length > 1) tg.BackButton.show(); else tg.BackButton.hide(); }
+  if (tg && vista !== 'editar') tg.MainButton.hide();
+  window.scrollTo(0, 0);
+}
+function ir(vista) { pila.push(vista); mostrar(vista); }
+function atras() {
+  if (pila.length <= 1) return;
+  pila.pop(); mostrar(pila[pila.length - 1]);
+  if (pila[pila.length - 1] === 'lista') pintarLista();
+}
+if (tg) tg.BackButton.onClick(atras);
+
+// ---------- Lista ----------
+let clientes = [];
+let filtro = 'activos';
+const FILTROS = [
+  ['activos', 'Activos'], ['deben', 'Deben'], ['pendientes', 'Con pedido'], ['dormidos', 'Sin comprar 30+ días'],
+  ['potenciales', 'Potenciales'], ['particulares', 'Particulares'], ['baja', 'De baja'], ['todos', 'Todos'],
+];
+function pasaFiltro(c) {
+  switch (filtro) {
+    case 'activos': return c.activo && !c.potencial && !c.para_stock;
+    case 'deben': return Number(c.saldo) > 0.5;
+    case 'pendientes': return c.pendientes > 0;
+    case 'dormidos': return c.activo && !c.potencial && !c.para_stock && (!c.ultima || dias(c.ultima) >= 30);
+    case 'potenciales': return c.activo && c.potencial;
+    case 'particulares': return c.activo && c.particular;
+    case 'baja': return !c.activo;
+    default: return true;
+  }
+}
+function pintarFiltros() {
+  $('#filtros').innerHTML = FILTROS.map(([k, t]) => `<button class="chip${k === filtro ? ' sel' : ''}" data-f="${k}">${t}</button>`).join('');
+}
+$('#filtros').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  filtro = b.dataset.f; pintarFiltros(); pintarLista();
+});
+function pintarLista() {
+  const palabras = sinAcentos($('#buscar').value).split(/\s+/).filter(Boolean);
+  const buscando = palabras.length > 0;
+  let lista = clientes.filter(c => {
+    if (!buscando && !pasaFiltro(c)) return false;
+    if (!buscando) return true;
+    const texto = sinAcentos([c.nombre, c.zona, c.contacto, c.telefono].join(' ')) + ' ' + String(c.telefono || '').replace(/\D/g, '');
+    return palabras.every(p => texto.includes(p));
+  });
+  if (filtro === 'deben' && !buscando) lista.sort((a, b) => b.saldo - a.saldo);
+  if (filtro === 'dormidos' && !buscando) lista.sort((a, b) => (a.ultima || '') < (b.ultima || '') ? -1 : 1);
+  $('#cuenta').textContent = `${lista.length} ${lista.length === 1 ? 'cliente' : 'clientes'}` +
+    (filtro === 'deben' && !buscando ? ` · deben ${plata(lista.reduce((t, c) => t + Number(c.saldo), 0))}` : '') +
+    (buscando ? ' (buscando en todos)' : '');
+  if (!lista.length) { $('#filas').innerHTML = '<div class="vacio">No hay clientes acá.</div>'; return; }
+  $('#filas').innerHTML = lista.slice(0, 300).map(c => {
+    const d = dias(c.ultima);
+    const sub = [c.zona, c.contacto, c.ultima ? (d === 0 ? 'compró hoy' : `compró hace ${d} d`) : 'nunca compró'].filter(Boolean).join(' · ');
+    const marcas = (c.potencial ? '<span class="marca m-pot">potencial</span>' : '') + (!c.activo ? '<span class="marca m-baja">baja</span>' : '') +
+      (c.particular ? '<span class="marca m-part">particular</span>' : '') + (c.pendientes > 0 ? '<span class="marca m-pend">pedido</span>' : '');
+    return `<div class="fila" data-id="${c.id}"><div class="dat"><div class="nom">${esc(c.nombre)}${marcas}</div><div class="sub">${esc(sub)}</div></div>` +
+      `<div class="der">${Number(c.saldo) > 0.5 ? `<div class="debe">${plata(c.saldo)}</div>` : ''}</div></div>`;
+  }).join('');
+}
+$('#buscar').addEventListener('input', pintarLista);
+$('#filas').addEventListener('click', e => { const f = e.target.closest('[data-id]'); if (f) abrirFicha(Number(f.dataset.id)); });
+
+async function cargarLista() {
+  try { clientes = (await api('lista')).clientes || []; pintarLista(); }
+  catch (e) { $('#filas').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+
+// ---------- Ficha ----------
+let ficha = null;
+async function abrirFicha(id, { sinApilar = false } = {}) {
+  if (!sinApilar) ir('ficha'); else mostrar('ficha');
+  $('#ficha').innerHTML = '<div class="vacio">Cargando…</div>';
+  try { ficha = await api('ficha', { id }); pintarFicha(); }
+  catch (e) { $('#ficha').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function urlLista(contacto) {
+  if (!ficha.link) return null;
+  const n = primerNombre(contacto);
+  return `${BASE_WEB}lista.html?c=${ficha.link.token}` + (n ? `&h=${encodeURIComponent(n)}` : '');
+}
+function pintarFicha() {
+  const c = ficha.cliente;
+  const deuda = ficha.facturas.reduce((t, f) => t + Math.max(0, Number(f.saldo)), 0);
+  const ultima = ficha.facturas.find(f => !/saldo/i.test(f.concepto || ''));
+  const tel = (n, con) => n ? `<div class="linea"><span>${esc(con || 'Teléfono')}</span><span><a href="#" data-wa="${esc(n)}" data-con="${esc(con || '')}">${esc(n)}</a></span></div>` : '';
+  const marcas = [c.potencial && 'potencial' + (c.origen === 'peregrino' ? ' (Peregrino)' : ''), !c.activo && 'de baja', c.particular && 'particular', c.retira_en_casa && 'retira en casa'].filter(Boolean);
+  let h = `<h2>${esc(c.nombre)}</h2>`;
+  if (marcas.length) h += `<div class="chica" style="padding:0 2px">${esc(marcas.join(' · '))}</div>`;
+  h += `<div class="caja stats">
+      <div><b class="${deuda > 0.5 ? 'debe' : ''}">${plata(deuda)}</b><small>debe</small></div>
+      <div><b>${plata(ficha.comprado90)}</b><small>compró en 90 días</small></div>
+      <div><b>${ultima ? (dias(ultima.fecha) + ' d') : '—'}</b><small>desde la última</small></div>
+    </div>`;
+  h += `<div class="caja"><h3>Datos</h3>
+      ${tel(c.telefono, c.contacto)}${tel(c.telefono2, c.contacto2)}
+      ${!c.telefono ? '<div class="linea"><span>Teléfono</span><span>sin cargar</span></div>' : ''}
+      <div class="linea"><span>Dirección</span><span>${c.direccion ? `<a href="#" data-mapa="1">${esc(c.direccion)}</a>` : 'sin cargar'}</span></div>
+      <div class="linea"><span>Zona</span><span>${esc(c.zona || '—')}</span></div>
+      <div class="linea"><span>Avisos por WhatsApp</span><span>${c.recibe_avisos ? 'sí' : 'no'}</span></div>
+      <div class="linea"><span>Cliente desde</span><span>${fecha(c.alta)}</span></div>
+      <div class="botones"><button class="btn lleno" data-acc="editar">Editar datos</button></div>
+    </div>`;
+  h += `<div class="caja"><h3>Lista de precios</h3>`;
+  if (ficha.link) {
+    h += `<div class="linea"><span>La abrió</span><span>${ficha.link.accesos || 0} veces${ficha.link.ultimo_acceso ? ' · última ' + fecha(ficha.link.ultimo_acceso) : ''}</span></div>
+      <div class="linea"><span>Visitas en 30 días</span><span>${ficha.visitas30}</span></div>
+      <div class="botones"><button class="btn" data-acc="verlista">Ver su lista</button><button class="btn" data-acc="copiar">Copiar link</button>
+      ${c.telefono ? '<button class="btn lleno" data-acc="mandarlista">Mandar por WhatsApp</button>' : ''}</div>`;
+  } else {
+    h += `<div class="chica">Todavía no tiene link.</div><div class="botones"><button class="btn lleno" data-acc="crearlink">Crear su link</button></div>`;
+  }
+  h += `</div>`;
+  if (ficha.pendientes.length) {
+    h += `<div class="caja"><h3>Pedido sin entregar</h3>` + ficha.pendientes.map(p =>
+      `<div class="linea"><span>${esc(p.nombre)}</span><span>${Number(p.cant)} · ${fecha(p.fecha)}</span></div>`).join('') + `</div>`;
+  }
+  h += `<div class="caja"><h3>Facturas</h3>` + (ficha.facturas.length ? ficha.facturas.map(f =>
+      `<div class="linea"><span>#${f.id} · ${fecha(f.fecha)}${f.concepto ? ' · ' + esc(f.concepto) : ''}</span><span>${plata(f.total)}${Number(f.saldo) > 0.5 ? ` <span class="debe">(debe ${plata(f.saldo)})</span>` : ''}</span></div>`).join('')
+      : '<div class="chica">Sin facturas.</div>') + `</div>`;
+  if (ficha.habituales.length) {
+    h += `<div class="caja"><h3>Lo que más pide (4 meses)</h3>` + ficha.habituales.map(p =>
+      `<div class="linea"><span>${esc(p.nombre)}</span><span>${p.veces} ${p.veces == 1 ? 'vez' : 'veces'}</span></div>`).join('') + `</div>`;
+  }
+  $('#ficha').innerHTML = h;
+}
+$('#ficha').addEventListener('click', async e => {
+  const wa = e.target.closest('[data-wa]');
+  if (wa) { e.preventDefault(); const n = primerNombre(wa.dataset.con); return abrirWa(wa.dataset.wa, n ? `¡Hola ${n}! ` : ''); }
+  if (e.target.closest('[data-mapa]')) { e.preventDefault(); return abrir('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ficha.cliente.direccion)); }
+  const b = e.target.closest('[data-acc]'); if (!b) return;
+  const c = ficha.cliente;
+  if (b.dataset.acc === 'editar') return abrirEditar(c);
+  if (b.dataset.acc === 'verlista') return abrir(urlLista(c.contacto));
+  if (b.dataset.acc === 'copiar') {
+    try { await navigator.clipboard.writeText(urlLista(c.contacto)); aviso('Link copiado.'); } catch (err) { aviso('No pude copiar. Usá "Ver su lista".'); }
+    return;
+  }
+  if (b.dataset.acc === 'mandarlista') {
+    const n = primerNombre(c.contacto);
+    return abrirWa(c.telefono, `¡Hola${n ? ' ' + n : ''}! Te paso el link con tu lista de precios actualizada. Desde ahí también podés armar tu pedido:\n${urlLista(c.contacto)}`);
+  }
+  if (b.dataset.acc === 'crearlink') {
+    try { const r = await api('link', { id: c.id }); ficha.link = { token: r.token, accesos: 0 }; pintarFicha(); vibrar('success'); }
+    catch (err) { aviso(err.message); }
+  }
+});
+
+// ---------- Editar / nuevo ----------
+let editando = null; // null = cliente nuevo
+const CAMPOS = [
+  ['nombre', 'Nombre del comercio'], ['contacto', 'Contacto (a quién saludar)'], ['telefono', 'Teléfono'],
+  ['contacto2', 'Segundo contacto'], ['telefono2', 'Segundo teléfono'], ['direccion', 'Dirección (calle y número, localidad)'], ['zona', 'Zona'],
+];
+const LLAVES = [
+  ['activo', 'Activo', 'Apagado = de baja: sale de avisos, listas y reparto, y su link no abre'],
+  ['recibe_avisos', 'Recibe avisos', 'Aumentos, vacaciones y novedades por WhatsApp'],
+  ['particular', 'Particular', 'Es una persona, no un comercio'],
+  ['retira_en_casa', 'Retira en casa', 'No entra en el recorrido de reparto'],
+  ['avisar_peregrino', 'Avisar Peregrino', 'Le llega el aviso del pan del Peregrino'],
+  ['potencial', 'Potencial', 'Todavía no compró (se apaga solo con el primer pedido)'],
+];
+function abrirEditar(c) {
+  editando = c || null;
+  const v = c || { activo: true, recibe_avisos: true };
+  const zonas = (ficha && ficha.zonas) || [...new Set(clientes.map(x => x.zona).filter(Boolean))].sort();
+  let h = `<h2>${c ? 'Editar ' + esc(c.nombre) : 'Cliente nuevo'}</h2><div class="caja">` +
+    CAMPOS.map(([k, t]) => `<label class="campo">${t}<input name="${k}" value="${esc(v[k] || '')}"` +
+      (k.startsWith('telefono') ? ' inputmode="tel"' : '') + (k === 'zona' ? ' list="zonas"' : '') + `></label>`).join('') +
+    `<datalist id="zonas">${zonas.map(z => `<option value="${esc(z)}">`).join('')}</datalist></div>`;
+  if (c) {
+    h += `<div class="caja">` + LLAVES.map(([k, t, s]) =>
+      `<label class="sw"><span>${t}<small>${s}</small></span><input type="checkbox" name="${k}"${v[k] ? ' checked' : ''}></label>`).join('') + `</div>`;
+  }
+  h += `<div class="botones" id="guardarFallback"><button class="btn lleno" data-acc="guardar">Guardar</button></div>`;
+  $('#editar').innerHTML = h;
+  ir('editar');
+  if (tg && tg.MainButton) {
+    $('#guardarFallback').hidden = true;
+    tg.MainButton.setText('Guardar'); tg.MainButton.show();
+  }
+}
+// Confirmación con el cartel de Telegram (confirm() no anda en todas las versiones de la app)
+function preguntar(txt) {
+  return new Promise(res => {
+    try { if (tg && tg.showConfirm) return tg.showConfirm(txt, ok => res(!!ok)); } catch (e) {}
+    res(window.confirm(txt));
+  });
+}
+async function guardar() {
+  const campos = {};
+  for (const [k] of CAMPOS) {
+    const nuevo = $(`#editar [name="${k}"]`).value.trim();
+    if (!editando || nuevo !== String(editando[k] || '')) campos[k] = nuevo;
+  }
+  if (editando) for (const [k] of LLAVES) {
+    const nuevo = $(`#editar [name="${k}"]`).checked;
+    if (nuevo !== !!editando[k]) campos[k] = nuevo;
+  }
+  if (editando && !Object.keys(campos).length) { atras(); return; }
+  if (editando && campos.activo === false && !(await preguntar(`¿Dar de baja a ${editando.nombre}? Su link de la lista deja de andar.`))) return;
+  try {
+    if (tg) tg.MainButton.showProgress();
+    if (editando) {
+      await api('guardar', { id: editando.id, campos });
+      vibrar('success'); aviso('Guardado.');
+      pila.pop();
+      await abrirFicha(editando.id, { sinApilar: true });
+    } else {
+      const r = await api('nuevo', { campos });
+      vibrar('success'); aviso('Cliente creado.');
+      pila = ['lista'];
+      await abrirFicha(r.id);
+    }
+    cargarLista();
+  } catch (e) {
+    vibrar('error'); aviso(e.message, 4000);
+  } finally { if (tg) tg.MainButton.hideProgress(); }
+}
+if (tg) tg.MainButton.onClick(() => { if (!$('#vEditar').hidden) guardar(); });
+$('#editar').addEventListener('click', e => { if (e.target.closest('[data-acc="guardar"]')) guardar(); });
+$('#nuevoBtn').addEventListener('click', () => { ficha = null; abrirEditar(null); });
+
+// ---------- Arranque ----------
+if (!TOKEN || !API) {
+  $('#filas').innerHTML = '<div class="vacio">Abrí esta pantalla desde el bot con /clientes.</div>';
+} else {
+  pintarFiltros();
+  cargarLista();
+}
+</script>
+</body>
+</html>
