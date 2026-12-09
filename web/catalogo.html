@@ -115,14 +115,55 @@
     }).join('');
     filtrar();
   }
+  // Buscador por palabras (9/12, Víctor: "puse jugo de arándano de 1,5 litros sin azúcar y no lo encuentra … que busque
+  // por parecidos"). Cada palabra de la búsqueda tiene que estar en el producto (o su marca), en cualquier orden:
+  // sin tildes, singular o plural, "1,5" = "1.5", "litros/lts/l", "gramos/gr/g", "s/az" = "sin azúcar", y se perdona
+  // una letra de más o de menos en las palabras largas. "de", "la", "con"… no cuentan.
+  var VACIAS = { de: 1, del: 1, la: 1, el: 1, los: 1, las: 1, y: 1, x: 1, para: 1, por: 1, en: 1, un: 1, una: 1, al: 1 };
+  function palabras(t) {
+    return norm(t).replace(/(\d),(\d)/g, '$1.$2')
+      .replace(/\bs\s*\/\s*az(ucar)?\b/g, ' sinazucar ').replace(/\bsin\s+azucar\b/g, ' sinazucar ')
+      .replace(/\bc\s*\//g, ' con ').replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2')
+      .split(/[^a-z0-9.]+/).map(function (w) { return w.replace(/^\.+|\.+$/g, ''); })
+      .map(function (w) {
+        if (/^(litros?|lts?|l)$/.test(w)) return 'l';
+        if (/^(gramos?|grs?|g)$/.test(w)) return 'g';
+        if (/^(kilos?|kgs?)$/.test(w)) return 'kg';
+        if (/^(cc|ml|cm3)$/.test(w)) return 'cc';
+        return w;
+      }).filter(function (w) { return w && !VACIAS[w]; });
+  }
+  function raiz(w) { return /^\d/.test(w) || w.length < 4 ? w : w.replace(/(es|s)$/, ''); }
+  function casi(a, b) { // una letra de diferencia (para palabras de 5 letras o más)
+    if (Math.abs(a.length - b.length) > 1 || a.length < 5) return false;
+    var i = 0, j = 0, d = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++d > 1) return false;
+      if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+    }
+    return d + (a.length - i) + (b.length - j) <= 1;
+  }
+  function coincide(qPalabras, texto) {
+    if (!qPalabras.length) return true;
+    var ws = palabras(texto).map(raiz);
+    return qPalabras.every(function (q) {
+      var r = raiz(q);
+      return ws.some(function (w) {
+        if (/^\d/.test(r)) return w === r || (w.indexOf(r) === 0 && !/^\d/.test(w.slice(r.length)));
+        return w.indexOf(r) === 0 || (r.length >= 4 && r.indexOf(w) === 0 && w.length >= 4) || casi(w, r);
+      });
+    });
+  }
   function filtrar() {
     var q = norm(document.getElementById('buscador').value.trim()), vis = 0;
     // Por nombre del producto; si ninguno coincide, por la marca ("quinas", "peregrino")
-    var porNombre = !q || Array.prototype.some.call(document.querySelectorAll('.prod-card'), function (t) { return t.dataset.busca.indexOf(q) !== -1; });
+    var qp = palabras(q);
+    var porNombre = !q || Array.prototype.some.call(document.querySelectorAll('.prod-card'), function (t) { return coincide(qp, t.dataset.busca); });
     Array.prototype.forEach.call(document.querySelectorAll('details.marca'), function (d) {
       var hay = false;
       Array.prototype.forEach.call(d.querySelectorAll('.prod-card'), function (t) {
-        var ok = !q || (porNombre ? t.dataset.busca : t.dataset.marca).indexOf(q) !== -1;
+        var ok = !q || coincide(qp, porNombre ? t.dataset.busca : t.dataset.marca);
         t.style.display = ok ? '' : 'none'; if (ok) { hay = true; vis++; }
       });
       d.style.display = hay ? '' : 'none';
