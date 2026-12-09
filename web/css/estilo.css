@@ -347,3 +347,8 @@ body.escribiendo .barra-pedido{display:none}
 .pg-lista .lista-hero .bonif[hidden],.pg-lista .pendiente[hidden],.pg-lista .revisar-pend[hidden]{display:none}
 .pg-lista .hab-sub{font-size:.82rem;color:#7a705e;margin:-.3rem 0 0}
 .pg-lista .hab-pend{font-size:.74rem;font-weight:600;color:#8a6400;margin-top:.1rem}
+
+/* 9/12: fotos del catálogo de Consenzo arriba de cada marca */
+.pg-lista .marca-fotos{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x mandatory}
+.pg-lista .marca-fotos a{flex:0 0 auto;scroll-snap-align:start}
+.pg-lista .marca-fotos img{height:190px;width:auto;border-radius:10px;border:1px solid #e6dcc8;display:block;background:#fff}

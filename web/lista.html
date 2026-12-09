@@ -15,7 +15,7 @@
 <meta property="og:description" content="Lista de precios de Montes Chaqueños para comercios clientes.">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="css/estilo.css?v=20261209">
+<link rel="stylesheet" href="css/estilo.css?v=20261209b">
 <style>
 /* 4/12: la constancia de que el pedido le llegó a Víctor (o el aviso de que todavía no) */
 .aviso-pedido{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3000;width:min(94vw,460px);background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 44px 14px 16px;border-left:6px solid var(--primary);color:var(--dark);font-size:.95rem;line-height:1.45}
@@ -408,11 +408,21 @@ function activarBuscador() {
     var huevos = document.getElementById('marca-10');
     if (huevos) { huevos.open = true; dibujarMarca('10'); }
   }
+  // 9/12: páginas del catálogo de Consenzo (2026) de cada marca, arriba de sus productos (web/fotos/marcas).
+  // Tocando una se abre grande.
+  var FOTOS_MARCA = {"Brennan":["fotos/marcas/brennan-1.jpg","fotos/marcas/brennan-2.jpg"],"Valle Verde":["fotos/marcas/valle-verde-1.jpg","fotos/marcas/valle-verde-2.jpg","fotos/marcas/valle-verde-3.jpg","fotos/marcas/valle-verde-4.jpg","fotos/marcas/valle-verde-5.jpg"],"1854":["fotos/marcas/1854-1.jpg","fotos/marcas/1854-2.jpg"],"Pampa Gourmet":["fotos/marcas/pampa-gourmet-1.jpg"],"San Giorgio":["fotos/marcas/san-giorgio-1.jpg","fotos/marcas/san-giorgio-2.jpg","fotos/marcas/san-giorgio-3.jpg"],"Germá":["fotos/marcas/germa-1.jpg"],"Frutados":["fotos/marcas/frutados-1.jpg"],"Gusto Cuyo":["fotos/marcas/gusto-cuyo-1.jpg"],"Las Brisas":["fotos/marcas/las-brisas-1.jpg","fotos/marcas/las-brisas-2.jpg","fotos/marcas/las-brisas-3.jpg","fotos/marcas/las-brisas-4.jpg"],"Simply Go":["fotos/marcas/simply-go-1.jpg"],"Tucanguá":["fotos/marcas/tucangua-1.jpg"],"Mariápolis":["fotos/marcas/mariapolis-1.jpg"],"Doña Magdalena":["fotos/marcas/dona-magdalena-1.jpg","fotos/marcas/dona-magdalena-2.jpg"],"Entre Nuts":["fotos/marcas/entre-nuts-1.jpg","fotos/marcas/entre-nuts-2.jpg"],"Mayda":["fotos/marcas/mayda-1.jpg"],"Meltaim":["fotos/marcas/meltaim-1.jpg","fotos/marcas/meltaim-2.jpg"],"Angiola":["fotos/marcas/angiola-1.jpg"],"Via Vita":["fotos/marcas/via-vita-1.jpg"],"Palluzzi":["fotos/marcas/palluzzi-1.jpg","fotos/marcas/palluzzi-2.jpg"],"Nutrinola":["fotos/marcas/nutrinola-1.jpg"],"San Juan de Ullum":["fotos/marcas/san-juan-de-ullum-1.jpg"],"Troncoso":["fotos/marcas/troncoso-1.jpg"],"Wakas":["fotos/marcas/wakas-1.jpg"],"La Riojana":["fotos/marcas/la-riojana-1.jpg"],"Yancanelo":["fotos/marcas/yancanelo-1.jpg"],"Pleione":["fotos/marcas/pleione-1.jpg","fotos/marcas/pleione-2.jpg","fotos/marcas/pleione-3.jpg"],"Meridiano":["fotos/marcas/meridiano-1.jpg"],"El Rincón de Arturo":["fotos/marcas/el-rincon-de-arturo-1.jpg"],"Emilia":["fotos/marcas/emilia-1.jpg"]};
+  function fotosDeMarca(nombre) {
+    var fs = FOTOS_MARCA[nombre];
+    if (!fs) return '';
+    return '<div class="marca-fotos">' + fs.map(function (f) {
+      return '<a href="' + esc(f) + '" target="_blank" rel="noopener"><img src="' + esc(f) + '" alt="Productos ' + esc(nombre) + '" loading="lazy"></a>';
+    }).join('') + '</div>';
+  }
   function dibujarMarca(o) {
     var m = marcas[o];
     if (!m || m.dibujada) return;
     m.dibujada = true;
-    document.getElementById('marca-' + o).querySelector('.marca-cuerpo').innerHTML = cuerpoDe(m.items);
+    document.getElementById('marca-' + o).querySelector('.marca-cuerpo').innerHTML = fotosDeMarca(m.nombre) + cuerpoDe(m.items);
     pintar();
   }
 
