@@ -232,6 +232,7 @@ function pintarFicha() {
       ${!c.telefono ? '<div class="linea"><span>Teléfono</span><span>sin cargar</span></div>' : ''}
       <div class="linea"><span>Dirección</span><span>${c.direccion ? `<a href="#" data-mapa="1">${esc(c.direccion)}</a>` : 'sin cargar'}</span></div>
       <div class="linea"><span>Zona</span><span>${esc(c.zona || '—')}</span></div>
+      <div class="linea"><span>Datos fiscales</span><span>${c.cuit ? `CUIT ${esc(cuitTxt(c.cuit))}<br>` : ''}${esc(nombreCondicion(c.condicion_iva) || 'sin cargar')}${c.razon_social ? `<br>${esc(c.razon_social)}` : ''}</span></div>
       <div class="linea"><span>Avisos por WhatsApp</span><span>${c.recibe_avisos ? 'sí' : 'no'}</span></div>
       <div class="linea"><span>Cliente desde</span><span>${fecha(c.alta)}</span></div>
       <div class="botones"><button class="btn lleno" data-acc="editar">Editar datos</button></div>
@@ -286,7 +287,12 @@ let editando = null; // null = cliente nuevo
 const CAMPOS = [
   ['nombre', 'Nombre del comercio'], ['contacto', 'Contacto (a quién saludar)'], ['telefono', 'Teléfono'],
   ['contacto2', 'Segundo contacto'], ['telefono2', 'Segundo teléfono'], ['direccion', 'Dirección (calle y número, localidad)'], ['zona', 'Zona'],
+  ['cuit', 'CUIT (para la factura electrónica de ARCA)'], ['razon_social', 'Razón social (si es distinta del nombre)'],
 ];
+const CONDICIONES = [['', 'Sin cargar (sale como consumidor final)'], ['6', 'Responsable Monotributo'], ['1', 'IVA Responsable Inscripto'], ['4', 'IVA Sujeto Exento'],
+  ['5', 'Consumidor Final'], ['13', 'Monotributista Social'], ['16', 'Monotributo Trabajador Independiente Promovido'], ['15', 'IVA No Alcanzado']];
+const nombreCondicion = v => (CONDICIONES.find(([k]) => k === String(v ?? '')) || ['', ''])[1];
+const cuitTxt = c => { const d = String(c || '').replace(/\D/g, ''); return d.length === 11 ? `${d.slice(0, 2)}-${d.slice(2, 10)}-${d.slice(10)}` : String(c || ''); };
 const LLAVES = [
   ['activo', 'Activo', 'Apagado = de baja: sale de avisos, listas y reparto, y su link no abre'],
   ['recibe_avisos', 'Recibe avisos', 'Aumentos, vacaciones y novedades por WhatsApp'],
@@ -302,6 +308,7 @@ function abrirEditar(c) {
   let h = `<h2>${c ? 'Editar ' + esc(c.nombre) : 'Cliente nuevo'}</h2><div class="caja">` +
     CAMPOS.map(([k, t]) => `<label class="campo">${t}<input name="${k}" value="${esc(v[k] || '')}"` +
       (k.startsWith('telefono') ? ' inputmode="tel"' : '') + (k === 'zona' ? ' list="zonas"' : '') + `></label>`).join('') +
+    `<label class="campo">Condición frente al IVA<select name="condicion_iva">${CONDICIONES.map(([k, t]) => `<option value="${k}"${String(v.condicion_iva ?? '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` +
     `<datalist id="zonas">${zonas.map(z => `<option value="${esc(z)}">`).join('')}</datalist></div>`;
   if (c) {
     h += `<div class="caja">` + LLAVES.map(([k, t, s]) =>
@@ -328,6 +335,8 @@ async function guardar() {
     const nuevo = $(`#editar [name="${k}"]`).value.trim();
     if (!editando || nuevo !== String(editando[k] || '')) campos[k] = nuevo;
   }
+  const cond = $('#editar [name="condicion_iva"]').value;
+  if (!editando ? cond !== '' : cond !== String(editando.condicion_iva ?? '')) campos.condicion_iva = cond;
   if (editando) for (const [k] of LLAVES) {
     const nuevo = $(`#editar [name="${k}"]`).checked;
     if (nuevo !== !!editando[k]) campos[k] = nuevo;
