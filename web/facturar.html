@@ -78,6 +78,18 @@
   #hoja .ayuda { font-size: 13px; color: var(--suave); margin-top: 6px; min-height: 18px; }
   #botonFijo { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 6; }
   #aviso { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: rgba(20,20,20,.92); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 90%; text-align: center; z-index: 30; white-space: pre-line; }
+  .tabs { display: flex; background: var(--tarjeta); border-radius: 12px; padding: 3px; margin-bottom: 8px; }
+  .tabs button { flex: 1; border: none; background: transparent; color: var(--texto); padding: 8px; border-radius: 9px; font-size: 15px; font-weight: 600; }
+  .tabs button.sel { background: var(--acento); color: var(--acento-texto); }
+  .chips { display: flex; gap: 6px; padding-top: 8px; }
+  .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--linea); background: transparent; color: var(--texto); font-size: 14px; }
+  .chip.sel { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
+  .estado { font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 6px; display: inline-block; margin-top: 3px; }
+  .e-paga { background: #e3f5ea; color: #1f7a45; } .e-debe { background: #fff1d6; color: #8a5a00; } .e-impaga { background: #fde4e4; color: #b03030; }
+  .item { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--linea); font-size: 15px; }
+  .item:last-child { border-bottom: none; }
+  .item .sub { font-size: 13px; }
+  .dos { display: flex; gap: 8px; } .dos .btn { flex: 1; }
   .ok { text-align: center; padding: 50px 16px 20px; }
   .ok .grande { font-size: 50px; }
 </style>
@@ -86,12 +98,23 @@
 
 <section id="vClientes">
   <header>
+    <div class="tabs"><button class="sel">Para facturar</button><button data-tab="hechas">Hechas</button></div>
     <input id="buscar" class="buscar" type="search" placeholder="Buscar cliente" autocomplete="off">
     <div class="cuenta"><span id="cuenta"></span><a href="#" id="refrescar">Actualizar</a></div>
   </header>
   <main id="clientes"></main>
 </section>
 
+<section id="vHechas" hidden>
+  <header>
+    <div class="tabs"><button data-tab="clientes">Para facturar</button><button class="sel">Hechas</button></div>
+    <input id="buscarH" class="buscar" type="search" placeholder="Buscar cliente o número" autocomplete="off">
+    <div class="chips"><button class="chip sel" data-fh="todas">Todas</button><button class="chip" data-fh="impagas">Sin cobrar</button></div>
+    <div class="cuenta"><span id="cuentaH"></span><a href="#" id="refrescarH">Actualizar</a></div>
+  </header>
+  <main id="hechas"></main>
+</section>
+<section id="vDetalle" hidden><main id="detalle"></main></section>
 <section id="vFactura" hidden><main id="factura"></main></section>
 <section id="vHecha" hidden><main id="hecha"></main></section>
 
@@ -146,12 +169,22 @@ const cargando = txt => `<div class="vacio"><span class="espera"></span>${esc(tx
 let vista = 'clientes';
 function mostrar(v) {
   vista = v;
-  for (const x of ['Clientes', 'Factura', 'Hecha']) $('#v' + x).hidden = x.toLowerCase() !== v;
-  if (tg) { if (v === 'factura') tg.BackButton.show(); else tg.BackButton.hide(); }
+  for (const x of ['Clientes', 'Factura', 'Hecha', 'Hechas', 'Detalle']) $('#v' + x).hidden = x.toLowerCase() !== v;
+  if (tg) { if (v === 'factura' || v === 'detalle') tg.BackButton.show(); else tg.BackButton.hide(); }
   $('#botonFijo').hidden = v !== 'factura';
   window.scrollTo(0, 0);
 }
-if (tg) tg.BackButton.onClick(() => { if (!$('#hoja').hidden) return cerrarHoja(); if (vista === 'factura') { mostrar('clientes'); cargarClientes(); } });
+if (tg) tg.BackButton.onClick(() => {
+  if (!$('#hoja').hidden) return cerrarHoja();
+  if (vista === 'factura') { mostrar('clientes'); cargarClientes(); }
+  if (vista === 'detalle') { mostrar('hechas'); pintarHechas(); }
+});
+// Pestañas
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]'); if (!t) return;
+  if (t.dataset.tab === 'hechas') { mostrar('hechas'); if (!hechas) cargarHechas(); else pintarHechas(); }
+  else { mostrar('clientes'); cargarClientes(); }
+});
 
 // ---------- Clientes con algo para facturar ----------
 let clientes = [];
@@ -336,14 +369,16 @@ function elegirModo(m) {
     : m === 'regalo' ? 'Va en la factura a $0.' : m === 'normal' ? (hoja.i === null ? 'Vuelven todos al precio de siempre (con la bonificación fija del cliente, si tiene).' : 'Vuelve al precio de siempre (con la bonificación fija del cliente, si tiene).') : '';
   if (!v.hidden) setTimeout(() => v.focus(), 50);
 }
-function cerrarHoja() { $('#fondoHoja').hidden = true; $('#hoja').hidden = true; hoja = null; if (tg && vista !== 'factura') tg.BackButton.hide(); }
+function cerrarHoja() { $('#fondoHoja').hidden = true; $('#hoja').hidden = true; hoja = null; if (tg && vista !== 'factura' && vista !== 'detalle') tg.BackButton.hide(); }
 $('#fondoHoja').addEventListener('click', cerrarHoja);
 $('#hoja').addEventListener('click', e => {
+  if (e.target.dataset.forma) { hoja.forma = e.target.dataset.forma; document.querySelectorAll('#hoja [data-forma]').forEach(b => b.classList.toggle('sel', b === e.target)); return; }
+  if (e.target.id === 'cobrarOk') return confirmarCobro();
   if (e.target.dataset.modo) return elegirModo(e.target.dataset.modo);
   if (e.target.id === 'cancelarHoja') return cerrarHoja();
   if (e.target.id === 'aplicar') return aplicarPrecio();
 });
-$('#hoja').addEventListener('keydown', e => { if (e.key === 'Enter') aplicarPrecio(); });
+$('#hoja').addEventListener('keydown', e => { if (e.key === 'Enter' && hoja && hoja.tipo !== 'cobro') aplicarPrecio(); });
 function aplicarPrecio() {
   const { i, modo } = hoja;
   const v = num($('#valor').value);
@@ -381,6 +416,7 @@ async function facturar() {
   try {
     const res = await alBot('facturar', { clienteId: F.cliente.id, lineas, sumarA: F.sumar && F.reciente ? F.reciente.id : null });
     vibrar('success');
+    hechas = null;
     mostrar('hecha');
     const nro = String(res.notaId).padStart(4, '0');
     $('#hecha').innerHTML = `<div class="ok"><div class="grande">✅</div>
@@ -400,6 +436,101 @@ $('#hecha').addEventListener('click', e => {
   if (e.target.id === 'alChat') tg.close();
   if (e.target.id === 'otro') { mostrar('clientes'); cargarClientes(); }
 });
+
+// ---------- Pestaña Hechas ----------
+let hechas = null, filtroH = 'todas';
+const fechaCorta = f => new Date(f).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' });
+const nro = id => String(id).padStart(4, '0');
+function estadoDe(f) {
+  if (f.saldo <= 0.5) return '<span class="estado e-paga">paga ✓</span>';
+  if (f.saldo < f.total - 0.5) return `<span class="estado e-debe">debe ${plata(f.saldo)}</span>`;
+  return '<span class="estado e-impaga">sin cobrar</span>';
+}
+async function cargarHechas() {
+  $('#hechas').innerHTML = cargando('Pidiéndole las facturas al bot…');
+  try { hechas = (await alBot('facturas_hechas')).facturas || []; pintarHechas(); }
+  catch (e) { $('#hechas').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function pintarHechas() {
+  if (!hechas) return;
+  const palabras = sinAcentos($('#buscarH').value).split(/\s+/).filter(Boolean);
+  const lista = hechas.filter(f => (filtroH === 'todas' || f.saldo > 0.5) &&
+    palabras.every(p => sinAcentos(f.cliente).includes(p) || String(f.id) === p.replace(/^0+/, '') || nro(f.id) === p));
+  const debe = lista.reduce((t, f) => t + f.saldo, 0);
+  $('#cuentaH').textContent = `${lista.length} ${lista.length === 1 ? 'factura' : 'facturas'}` + (debe > 0.5 ? ` · sin cobrar ${plata(debe)}` : '');
+  if (!lista.length) { $('#hechas').innerHTML = '<div class="vacio">No hay facturas acá.</div>'; return; }
+  $('#hechas').innerHTML = lista.map(f => `<div class="fila" data-nota="${f.id}"><div class="dat"><div class="nom">${esc(f.cliente)}</div>
+    <div class="sub">N° ${nro(f.id)} · ${fechaCorta(f.fecha)}</div>${estadoDe(f)}</div><div class="der">${plata(f.total)}</div></div>`).join('');
+}
+$('#buscarH').addEventListener('input', pintarHechas);
+$('#refrescarH').addEventListener('click', e => { e.preventDefault(); cargarHechas(); });
+document.querySelector('#vHechas .chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-fh]'); if (!b) return;
+  filtroH = b.dataset.fh; document.querySelectorAll('[data-fh]').forEach(x => x.classList.toggle('sel', x === b)); pintarHechas();
+});
+$('#hechas').addEventListener('click', e => { const f = e.target.closest('[data-nota]'); if (f) abrirDetalle(Number(f.dataset.nota)); });
+
+let D = null;
+async function abrirDetalle(id) {
+  mostrar('detalle');
+  $('#detalle').innerHTML = cargando('Buscando la factura…');
+  try { D = await alBot('factura_ver', { id }); pintarDetalle(); }
+  catch (e) { $('#detalle').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function pintarDetalle() {
+  const saldo = Math.max(0, D.total - D.pagado);
+  let h = `<h2>Factura N° ${nro(D.id)}</h2><div class="sub" style="padding:0 2px">${esc(D.cliente)} · ${fechaCorta(D.fecha)}</div>
+    <div class="caja">${D.items.map(i => `<div class="item"><span>${cantTxt(i.cantidad)} x ${esc(i.descripcion)}<div class="sub">${plata(i.precio)} c/u</div></span><span>${plata(i.subtotal)}</span></div>`).join('')}</div>
+    <div class="caja">
+      <div class="total grande"><span>Total</span><span>${plata(D.total)}</span></div>
+      ${D.pagado > 0.5 ? `<div class="total"><span>Pagado${D.formas && D.formas.length ? ' (' + esc(D.formas.join(', ')) + ')' : ''}</span><span>${plata(D.pagado)}</span></div>` : ''}
+      <div class="total"><span>${saldo > 0.5 ? 'Falta cobrar' : 'Estado'}</span><span>${saldo > 0.5 ? `<b style="color:var(--rojo)">${plata(saldo)}</b>` : 'paga ✓'}</span></div>
+    </div>
+    <div class="dos"><button class="btn" data-enviar="pdf">📄 Mandarme el PDF</button><button class="btn" data-enviar="jpg">🖼 Mandarme la foto</button></div>
+    ${saldo > 0.5 ? '<button class="btn lleno" id="cobrar">💵 Registrar cobro</button>' : ''}`;
+  $('#detalle').innerHTML = h;
+}
+$('#detalle').addEventListener('click', async e => {
+  const env = e.target.closest('[data-enviar]');
+  if (env) {
+    const b = env; const antes = b.textContent;
+    b.disabled = true; b.innerHTML = '<span class="espera"></span>Mandando…';
+    try { await alBot('factura_enviar', { id: D.id, formato: env.dataset.enviar }); vibrar('success'); aviso('Listo: te llegó al chat. Desde ahí la reenviás por WhatsApp.'); }
+    catch (err) { vibrar('error'); aviso(err.message, 5000); }
+    b.textContent = antes; b.disabled = false;
+    return;
+  }
+  if (e.target.id === 'cobrar') abrirCobro();
+});
+const FORMAS = [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['mercado pago', 'Mercado Pago'], ['banco', 'Banco'], ['cheque', 'Cheque']];
+function abrirCobro() {
+  const saldo = Math.max(0, D.total - D.pagado);
+  hoja = { tipo: 'cobro', forma: null };
+  $('#hoja').innerHTML = `<h4>Cobro de la N° ${nro(D.id)}</h4><div class="sub">${esc(D.cliente)} · debe ${plata(saldo)}</div>
+    <div class="modos">${FORMAS.map(([k, t]) => `<button data-forma="${k}">${t}</button>`).join('')}</div>
+    <input class="num" id="montoCobro" inputmode="decimal" value="${Math.round(saldo)}">
+    <div class="ayuda">Si te pagó una parte, cambiá el monto. El recibo te llega al chat.</div>
+    <button class="btn lleno" id="cobrarOk">Registrar cobro</button><button class="btn" id="cancelarHoja">Cancelar</button>`;
+  $('#fondoHoja').hidden = false; $('#hoja').hidden = false;
+}
+let cobrando = false;
+async function confirmarCobro() {
+  if (cobrando) return;
+  const saldo = Math.max(0, D.total - D.pagado);
+  const monto = num($('#montoCobro').value);
+  if (!hoja.forma) return aviso('Elegí cómo te pagó.');
+  if (!(monto > 0)) return aviso('Escribí cuánto te pagó.');
+  if (monto > saldo + 0.5) return aviso(`Debe ${plata(saldo)}: no puede ser más.`);
+  cobrando = true;
+  const b = $('#cobrarOk'); b.disabled = true; b.innerHTML = '<span class="espera"></span>Registrando…';
+  try {
+    await alBot('cobrar_factura', { id: D.id, monto, forma: hoja.forma });
+    vibrar('success'); cerrarHoja(); aviso('Cobro registrado. El recibo te llegó al chat.');
+    const f = hechas && hechas.find(x => x.id === D.id); if (f) f.saldo = Math.max(0, f.saldo - monto);
+    D.pagado += monto; pintarDetalle();
+  } catch (err) { vibrar('error'); aviso(err.message, 5000); b.disabled = false; b.textContent = 'Registrar cobro'; }
+  finally { cobrando = false; }
+}
 
 // ---------- Arranque ----------
 if (!TOKEN || !API) $('#clientes').innerHTML = '<div class="vacio">Abrí esta pantalla desde el bot con /factura.</div>';
