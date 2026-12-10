@@ -60,6 +60,10 @@
   .total.grande { font-size: 19px; font-weight: 700; }
   .total span:first-child { color: var(--suave); }
   .total.grande span:first-child { color: var(--texto); }
+  /* 10/12: lo que deja la venta, bien a la vista */
+  .total.gana { font-size: 22px; font-weight: 800; color: var(--verde); background: color-mix(in srgb, var(--verde) 10%, transparent); margin: 6px -14px -4px; padding: 12px 14px; border-radius: 0 0 14px 14px; border-bottom: none; }
+  .total.gana span:first-child { color: var(--verde); }
+  .total.gana small { display: block; font-size: 12px; font-weight: 500; color: var(--suave); }
   .btn { display: block; width: 100%; padding: 12px; border-radius: 12px; border: none; background: color-mix(in srgb, var(--acento) 12%, transparent); color: var(--acento); font-size: 15px; font-weight: 600; margin-top: 8px; }
   .btn.lleno { background: var(--acento); color: var(--acento-texto); }
   .opcion { display: flex; gap: 10px; align-items: center; padding: 11px 0; font-size: 15px; }
@@ -290,7 +294,7 @@ function pintarFactura() {
       ${r.descuentos > 0.5 ? `<div class="total"><span>Descuentos</span><span>−${plata(r.descuentos)}</span></div>` : ''}
       ${F.sumar && F.reciente ? `<div class="total"><span>Factura N° ${String(F.reciente.id).padStart(4, '0')} hoy</span><span>${plata(F.reciente.total)}</span></div>` : ''}
       <div class="total grande"><span>${F.sumar && F.reciente ? 'Queda en' : 'Total'}</span><span>${plata(r.total + (F.sumar && F.reciente ? F.reciente.total : 0))}</span></div>
-      ${r.venta > 0 ? `<div class="total"><span>Te deja (solo para vos)</span><span>${plata(r.ganancia)} · ${Math.round(r.ganancia / r.venta * 100)}%${r.sinCosto ? ` · ${r.sinCosto} sin costo` : ''}</span></div>` : ''}
+      ${r.venta > 0 ? `<div class="total gana"><span>💰 Te deja<small>solo para vos${r.sinCosto ? ` · ${r.sinCosto} sin costo, no cuenta${r.sinCosto === 1 ? '' : 'n'}` : ''}</small></span><span>${plata(r.ganancia)}<small>${Math.round(r.ganancia / r.venta * 100)}% de la venta</small></span></div>` : ''}
     </div>`;
   if (F.reciente) {
     h += `<div class="caja"><label class="opcion"><input type="checkbox" id="sumar"${F.sumar ? ' checked' : ''}>
