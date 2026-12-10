@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Facturar · Montes Chaqueños</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  /* Mini app de Telegram: se abre desde /factura (botón de arriba). La factura la hace el bot (bot/facturar-app.js). */
+  :root {
+    --fondo: var(--tg-theme-secondary-bg-color, #f1f1f4);
+    --tarjeta: var(--tg-theme-bg-color, #fff);
+    --texto: var(--tg-theme-text-color, #111);
+    --suave: var(--tg-theme-hint-color, #8a8a8e);
+    --acento: var(--tg-theme-button-color, #7a1f2b);
+    --acento-texto: var(--tg-theme-button-text-color, #fff);
+    --rojo: #d64545; --verde: #2e9e5b; --amarillo: #b07800;
+    --linea: color-mix(in srgb, var(--suave) 20%, transparent);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  [hidden] { display: none !important; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--fondo); padding: 10px 12px 6px; }
+  .buscar { width: 100%; padding: 11px 14px; border-radius: 12px; border: none; background: var(--tarjeta); color: var(--texto); font-size: 16px; outline: none; }
+  .cuenta { font-size: 13px; color: var(--suave); padding: 6px 2px 0; display: flex; justify-content: space-between; }
+  .cuenta a { color: var(--acento); text-decoration: none; font-weight: 600; }
+  main { padding: 0 12px calc(110px + env(safe-area-inset-bottom)); }
+  .fila { display: flex; align-items: center; gap: 10px; background: var(--tarjeta); padding: 12px 13px; border-radius: 12px; margin-top: 6px; }
+  .fila .dat { flex: 1; min-width: 0; }
+  .nom { font-weight: 600; }
+  .sub { font-size: 13px; color: var(--suave); }
+  .der { text-align: right; font-weight: 600; white-space: nowrap; }
+  .alerta { color: var(--amarillo); font-size: 13px; }
+  h2 { margin: 12px 2px 2px; font-size: 21px; }
+  .caja { background: var(--tarjeta); border-radius: 14px; padding: 4px 14px; margin-top: 10px; }
+  .caja h3 { margin: 10px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  .renglon { padding: 11px 0; border-bottom: 1px solid var(--linea); }
+  .renglon:last-child { border-bottom: none; }
+  .r1 { display: flex; gap: 10px; align-items: flex-start; }
+  .r1 input[type=checkbox] { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--acento); }
+  .r1 .nom { flex: 1; font-weight: 500; }
+  .r1 .sub2 { font-size: 12px; color: var(--suave); }
+  .r2 { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
+  .apagado .r2, .apagado .nom { opacity: .45; }
+  .paso { display: flex; align-items: center; border-radius: 10px; background: var(--fondo); }
+  .paso button { width: 34px; height: 34px; border: none; background: none; color: var(--acento); font-size: 20px; font-weight: 700; }
+  .paso input { width: 46px; border: none; background: none; text-align: center; font-size: 16px; color: var(--texto); padding: 0; }
+  .precio { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 10px; background: var(--fondo); font-size: 14px; text-align: left; border: none; color: var(--texto); }
+  .precio small { color: var(--suave); }
+  .precio.falta { background: #fff1d6; color: #8a5a00; }
+  .subt { width: 84px; text-align: right; font-weight: 600; font-size: 15px; }
+  .resto { margin: 6px 0 0 32px; font-size: 13px; color: var(--suave); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .seg { display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid var(--linea); }
+  .seg button { border: none; background: transparent; color: var(--texto); padding: 5px 9px; font-size: 13px; }
+  .seg button.sel { background: var(--acento); color: var(--acento-texto); }
+  .motivo { margin: 4px 0 0 32px; font-size: 12px; color: var(--rojo); }
+  .total { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--linea); font-size: 15px; }
+  .total:last-child { border-bottom: none; }
+  .total.grande { font-size: 19px; font-weight: 700; }
+  .total span:first-child { color: var(--suave); }
+  .total.grande span:first-child { color: var(--texto); }
+  .btn { display: block; width: 100%; padding: 12px; border-radius: 12px; border: none; background: color-mix(in srgb, var(--acento) 12%, transparent); color: var(--acento); font-size: 15px; font-weight: 600; margin-top: 8px; }
+  .btn.lleno { background: var(--acento); color: var(--acento-texto); }
+  .opcion { display: flex; gap: 10px; align-items: center; padding: 11px 0; font-size: 15px; }
+  .opcion input { width: 22px; height: 22px; accent-color: var(--acento); flex: none; }
+  .vacio { text-align: center; color: var(--suave); padding: 40px 12px; }
+  .espera { display: inline-block; width: 18px; height: 18px; border: 3px solid var(--linea); border-top-color: var(--acento); border-radius: 50%; animation: gira .8s linear infinite; vertical-align: -4px; margin-right: 8px; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  #fondoHoja { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 20; }
+  #hoja { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--tarjeta); border-radius: 18px 18px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); max-height: 85vh; overflow: auto; }
+  #hoja h4 { margin: 0 0 4px; font-size: 17px; }
+  #hoja .sub { margin-bottom: 10px; }
+  .modos { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+  .modos button { padding: 7px 11px; border-radius: 999px; border: 1px solid var(--linea); background: transparent; color: var(--texto); font-size: 14px; }
+  .modos button.sel { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
+  #hoja input.num { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo); color: var(--texto); font-size: 18px; }
+  #hoja .ayuda { font-size: 13px; color: var(--suave); margin-top: 6px; min-height: 18px; }
+  #botonFijo { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 6; }
+  #aviso { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: rgba(20,20,20,.92); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 90%; text-align: center; z-index: 30; white-space: pre-line; }
+  .ok { text-align: center; padding: 50px 16px 20px; }
+  .ok .grande { font-size: 50px; }
+</style>
+</head>
+<body>
+
+<section id="vClientes">
+  <header>
+    <input id="buscar" class="buscar" type="search" placeholder="Buscar cliente" autocomplete="off">
+    <div class="cuenta"><span id="cuenta"></span><a href="#" id="refrescar">Actualizar</a></div>
+  </header>
+  <main id="clientes"></main>
+</section>
+
+<section id="vFactura" hidden><main id="factura"></main></section>
+<section id="vHecha" hidden><main id="hecha"></main></section>
+
+<div id="botonFijo" hidden><button class="btn lleno" id="btnFacturar"></button></div>
+<div id="fondoHoja" hidden></div>
+<div id="hoja" hidden></div>
+<div id="aviso" hidden></div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+const enTelegram = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== 'unknown');
+if (tg) { tg.ready(); tg.expand(); }
+const q = new URLSearchParams(location.search);
+const TOKEN = q.get('t') || '';
+const API = q.get('api') || '';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plata = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-AR');
+const cantTxt = n => String(Math.round(Number(n) * 100) / 100).replace('.', ',');
+const pctTxt = d => String(Math.round(d * 1000) / 10).replace('.', ',') + '%';
+const num = s => { const t = String(s || '').replace(/\$/g, '').replace(/\s/g, ''); return Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')); };
+const sinAcentos = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const vibrar = t => { try { tg && tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+function aviso(txt, ms = 3000) { const a = $('#aviso'); a.textContent = txt; a.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => { a.hidden = true; }, ms); }
+
+// ---------- Hablar con el bot: se deja el pedido y se espera la respuesta ----------
+async function llamar(accion, extra) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: TOKEN, accion, ...extra }) });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(d.error || 'No pude conectarme.');
+  return d;
+}
+async function alBot(tipo, datos = {}, alEsperar) {
+  const { id } = await llamar('pedir', { tipo, datos });
+  const inicio = Date.now();
+  let avisado = false;
+  while (true) {
+    await new Promise(r => setTimeout(r, Date.now() - inicio < 4000 ? 600 : 1200));
+    const v = await llamar('ver', { id });
+    if (v.estado === 'listo') {
+      if (v.respuesta && v.respuesta.error) throw new Error(v.respuesta.error);
+      return v.respuesta || {};
+    }
+    if (!avisado && v.estado === 'pendiente' && Date.now() - inicio > 9000) { avisado = true; alEsperar && alEsperar(); }
+    if (Date.now() - inicio > 60000) throw new Error('El bot no respondió. Fijate que esté prendido (en el teléfono) y probá de nuevo.');
+  }
+}
+const cargando = txt => `<div class="vacio"><span class="espera"></span>${esc(txt)}</div>`;
+
+// ---------- Navegación ----------
+let vista = 'clientes';
+function mostrar(v) {
+  vista = v;
+  for (const x of ['Clientes', 'Factura', 'Hecha']) $('#v' + x).hidden = x.toLowerCase() !== v;
+  if (tg) { if (v === 'factura') tg.BackButton.show(); else tg.BackButton.hide(); }
+  $('#botonFijo').hidden = v !== 'factura';
+  window.scrollTo(0, 0);
+}
+if (tg) tg.BackButton.onClick(() => { if (!$('#hoja').hidden) return cerrarHoja(); if (vista === 'factura') { mostrar('clientes'); cargarClientes(); } });
+
+// ---------- Clientes con algo para facturar ----------
+let clientes = [];
+function pintarClientes() {
+  const palabras = sinAcentos($('#buscar').value).split(/\s+/).filter(Boolean);
+  const lista = clientes.filter(c => palabras.every(p => sinAcentos(c.nombre).includes(p)));
+  $('#cuenta').textContent = clientes.length ? `${lista.length} ${lista.length === 1 ? 'cliente' : 'clientes'} con algo para facturar` : '';
+  if (!clientes.length) { $('#clientes').innerHTML = '<div class="vacio">No hay pedidos sin factura.</div>'; return; }
+  $('#clientes').innerHTML = lista.map(c => {
+    const partes = [`${c.productos} ${c.productos === 1 ? 'producto' : 'productos'}`, `${c.pedidos} ${c.pedidos === 1 ? 'pedido' : 'pedidos'}`];
+    const alertas = [c.sinPrecio ? `${c.sinPrecio} sin precio` : '', c.afuera ? `${c.afuera} no ${c.afuera === 1 ? 'está' : 'están'} (no vino o sin stock)` : ''].filter(Boolean);
+    return `<div class="fila" data-id="${c.id}"><div class="dat"><div class="nom">${esc(c.nombre)}</div><div class="sub">${partes.join(' · ')}</div>` +
+      (alertas.length ? `<div class="alerta">⚠ ${esc(alertas.join(' · '))}</div>` : '') + `</div><div class="der">${c.productos ? plata(c.total) : '—'}</div></div>`;
+  }).join('');
+}
+$('#buscar').addEventListener('input', pintarClientes);
+$('#clientes').addEventListener('click', e => { const f = e.target.closest('[data-id]'); if (f) abrirCliente(Number(f.dataset.id)); });
+$('#refrescar').addEventListener('click', e => { e.preventDefault(); cargarClientes(); });
+async function cargarClientes() {
+  $('#clientes').innerHTML = cargando('Pidiéndole los clientes al bot…');
+  try { clientes = (await alBot('clientes_factura', {}, () => { $('#clientes').innerHTML = cargando('El bot tarda en contestar… ¿está prendido?'); })).clientes || []; pintarClientes(); }
+  catch (e) { $('#clientes').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+
+// ---------- Factura de un cliente ----------
+let F = null; // { cliente, lineas: [...con sel, cantNueva, resto, aj], reciente, sumar }
+async function abrirCliente(id) {
+  mostrar('factura');
+  $('#botonFijo').hidden = true;
+  $('#factura').innerHTML = cargando('Armando la vista previa…');
+  try {
+    const r = await alBot('prefactura', { clienteId: id });
+    F = { ...r, sumar: false };
+    F.lineas.forEach(l => { l.sel = l.hay; l.cantNueva = l.cant; l.resto = 'espera'; l.aj = null; });
+    pintarFactura();
+  } catch (e) { $('#factura').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+
+// Precio que va a tener el renglón con el cambio elegido acá (igual que el bot: bot/ventas.js aplicarPreciosManuales)
+function calcular(l) {
+  if (l.cambio) return { precio: 0, marca: '🔄 cambio, sin cargo' };
+  const aj = l.aj;
+  const conBonif = () => (l.descuentoCliente > 0 && !l.especial && l.base > 0)
+    ? { precio: Math.round(l.base * (1 - l.descuentoCliente / 100) * 100) / 100, desc: l.descuentoCliente / 100 } : { precio: l.base, desc: 0 };
+  if (!aj) {
+    const m = l.sinCargo ? '🎁 sin cargo' : l.descuento ? `🏷️ −${pctTxt(l.descuento)} s/ ${plata(l.base)}` : l.manual ? '✏️ precio a mano' : l.especial ? '⭐ precio especial' : '';
+    return { precio: l.precio, marca: m, sinCargo: l.sinCargo };
+  }
+  if (aj.tipo === 'normal') { const b = conBonif(); return { precio: b.precio, marca: b.desc ? `🏷️ −${pctTxt(b.desc)} s/ ${plata(l.base)}` : (l.especial ? '⭐ precio especial' : '') }; }
+  if (aj.tipo === 'regalo') return { precio: 0, marca: '🎁 sin cargo', sinCargo: true };
+  if (aj.tipo === 'precio') return { precio: aj.valor, marca: '✏️ precio a mano' };
+  if (aj.tipo === 'descuento') return aj.valor > 0
+    ? { precio: Math.round(l.base * (1 - aj.valor) * 100) / 100, marca: `🏷️ −${pctTxt(aj.valor)} s/ ${plata(l.base)}` }
+    : { precio: l.base, marca: 'sin descuento' };
+  return { precio: l.precio, marca: '' };
+}
+
+function resumen() {
+  let total = 0, descuentos = 0, venta = 0, ganancia = 0, sinCosto = 0, sinPrecio = 0, n = 0;
+  for (const l of F.lineas) {
+    if (!l.sel) continue;
+    n++;
+    const c = calcular(l);
+    const cant = Number(l.cantNueva) || 0;
+    if (!(c.precio > 0) && !c.sinCargo && !l.cambio) sinPrecio++;
+    total += c.precio * cant;
+    if (c.precio < l.base && !c.sinCargo && !l.cambio && (l.aj ? l.aj.tipo === 'descuento' || l.aj.tipo === 'normal' : l.descuento)) descuentos += (l.base - c.precio) * cant;
+    if (l.costo > 0) { venta += c.precio * cant; ganancia += (c.precio - l.costo) * cant; } else sinCosto++;
+  }
+  return { total, descuentos, venta, ganancia, sinCosto, sinPrecio, n };
+}
+
+function htmlRenglon(l, i) {
+  const c = calcular(l);
+  const cant = Number(l.cantNueva) || 0;
+  const falta = !(c.precio > 0) && !c.sinCargo && !l.cambio;
+  let h = `<div class="renglon${l.sel ? '' : ' apagado'}" data-i="${i}">
+    <div class="r1"><input type="checkbox" data-sel="${i}"${l.sel ? ' checked' : ''}>
+      <div class="nom">${esc(l.producto)}<div class="sub2">Pedido #${l.pedido}${l.entregado ? ' · entregado' : ''}${l.codigo ? ' · ' + esc(l.codigo) : ''}</div></div></div>
+    <div class="r2">
+      <div class="paso"><button data-menos="${i}">−</button><input inputmode="decimal" data-cant="${i}" value="${cantTxt(cant)}"><button data-mas="${i}">+</button></div>
+      <button class="precio${falta ? ' falta' : ''}" data-precio="${i}">${falta ? '⚠ sin precio · tocá para ponerlo' : `${plata(c.precio)} c/u${c.marca ? `<br><small>${esc(c.marca)}</small>` : ''}`}</button>
+      <div class="subt">${plata(c.precio * cant)}</div>
+    </div>`;
+  if (l.sel && cant < l.cant - 1e-9) {
+    h += `<div class="resto">Los otros ${cantTxt(l.cant - cant)}: <span class="seg"><button data-resto="${i}:espera" class="${l.resto === 'espera' ? 'sel' : ''}">los sigue esperando</button><button data-resto="${i}:no" class="${l.resto === 'no' ? 'sel' : ''}">ya no los quiere</button></span></div>`;
+  } else if (l.sel && cant > l.cant + 1e-9) {
+    h += `<div class="resto">Pidió ${cantTxt(l.cant)}: el pedido pasa a ${cantTxt(cant)}.</div>`;
+  }
+  if (!l.hay) h += `<div class="motivo">${esc(l.motivo || 'no está')}${l.sel ? ' — lo sumás igual' : ''}</div>`;
+  return h + '</div>';
+}
+
+function pintarFactura() {
+  const hay = F.lineas.map((l, i) => [l, i]).filter(([l]) => l.hay);
+  const afuera = F.lineas.map((l, i) => [l, i]).filter(([l]) => !l.hay);
+  const r = resumen();
+  let h = `<h2>${esc(F.cliente.nombre)}</h2>`;
+  if (hay.length) h += `<div class="caja"><h3>Para facturar</h3>${hay.map(([l, i]) => htmlRenglon(l, i)).join('')}</div>`;
+  else h += `<div class="caja"><div class="vacio" style="padding:16px 0">No hay nada para facturar todavía. Si alguno de abajo lo tenés, marcalo.</div></div>`;
+  if (afuera.length) h += `<div class="caja"><h3>Quedaron afuera (siguen pendientes)</h3>${afuera.map(([l, i]) => htmlRenglon(l, i)).join('')}</div>`;
+  h += `<div class="caja">
+      ${r.descuentos > 0.5 ? `<div class="total"><span>Descuentos</span><span>−${plata(r.descuentos)}</span></div>` : ''}
+      ${F.sumar && F.reciente ? `<div class="total"><span>Factura N° ${String(F.reciente.id).padStart(4, '0')} hoy</span><span>${plata(F.reciente.total)}</span></div>` : ''}
+      <div class="total grande"><span>${F.sumar && F.reciente ? 'Queda en' : 'Total'}</span><span>${plata(r.total + (F.sumar && F.reciente ? F.reciente.total : 0))}</span></div>
+      ${r.venta > 0 ? `<div class="total"><span>Te deja (solo para vos)</span><span>${plata(r.ganancia)} · ${Math.round(r.ganancia / r.venta * 100)}%${r.sinCosto ? ` · ${r.sinCosto} sin costo` : ''}</span></div>` : ''}
+    </div>`;
+  if (F.reciente) {
+    h += `<div class="caja"><label class="opcion"><input type="checkbox" id="sumar"${F.sumar ? ' checked' : ''}>
+      <span>Agregarlo a la N° ${String(F.reciente.id).padStart(4, '0')} de ${plata(F.reciente.total)} (sin cobrar) en vez de hacer una nueva</span></label></div>`;
+  }
+  if (F.lineas.filter(l => l.sel && l.base > 0).length > 1) h += `<button class="btn" id="descTodos">🏷️ Descuento a todos</button>`;
+  $('#factura').innerHTML = h;
+  pintarBoton(r);
+}
+
+function pintarBoton(r = resumen()) {
+  const b = $('#btnFacturar');
+  $('#botonFijo').hidden = vista !== 'factura';
+  if (!r.n) { b.textContent = 'Marcá al menos un producto'; b.disabled = true; return; }
+  if (r.sinPrecio) { b.textContent = `Faltan ${r.sinPrecio === 1 ? '1 precio' : r.sinPrecio + ' precios'}`; b.disabled = true; return; }
+  b.disabled = false;
+  b.textContent = F.sumar && F.reciente ? `Agregar a la N° ${String(F.reciente.id).padStart(4, '0')} · +${plata(r.total)}` : `Facturar · ${plata(r.total)}`;
+}
+
+// Toques en la factura
+$('#factura').addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.sel !== undefined) { const l = F.lineas[t.dataset.sel]; l.sel = t.checked; return pintarFactura(); }
+  if (t.dataset.menos !== undefined || t.dataset.mas !== undefined) {
+    const l = F.lineas[t.dataset.menos ?? t.dataset.mas];
+    let n = Number(l.cantNueva) || 0;
+    n = t.dataset.mas !== undefined ? Math.floor(n + 1) : (n > 1 ? Math.ceil(n - 1) : (n > 0.5 ? 0.5 : n));
+    l.cantNueva = n; l.sel = true; return pintarFactura();
+  }
+  const pr = t.closest('[data-precio]'); if (pr) return abrirPrecio(Number(pr.dataset.precio));
+  if (t.dataset.resto) { const [i, v] = t.dataset.resto.split(':'); F.lineas[i].resto = v; return pintarFactura(); }
+  if (t.id === 'sumar') { F.sumar = t.checked; return pintarFactura(); }
+  if (t.id === 'descTodos') return abrirPrecio(null);
+});
+$('#factura').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.cant !== undefined) {
+    const n = num(t.value);
+    const l = F.lineas[t.dataset.cant];
+    if (n > 0) { l.cantNueva = Math.round(n * 100) / 100; l.sel = true; } else aviso('Para no facturarlo, desmarcalo.');
+    pintarFactura();
+  }
+});
+
+// ---------- Hoja para cambiar el precio (solo en esta factura; la lista no cambia) ----------
+let hoja = null; // { i (null = todos), modo }
+function abrirPrecio(i) {
+  const todos = i === null;
+  const l = todos ? null : F.lineas[i];
+  const modos = todos ? [['descuento', 'Descuento %'], ['normal', 'Sacar descuentos']]
+    : [['precio', 'Precio a mano'], ['descuento', 'Descuento %'], ['final', 'A tal precio (con bonif.)'], ['regalo', 'Sin cargo'], ['normal', 'Precio normal']];
+  hoja = { i, modo: modos[0][0], modos };
+  let info = '';
+  if (l) {
+    info = `Lista ${plata(l.lista)}` + (l.especial ? ` · especial ${plata(l.base)}` : '') + (l.descuentoCliente > 0 && !l.especial ? ` · su bonificación ${l.descuentoCliente}%` : '');
+  }
+  $('#hoja').innerHTML = `<h4>${todos ? 'Descuento a todos los productos' : esc(l.producto)}</h4>
+    <div class="sub">${todos ? 'Solo en esta factura; la lista no cambia.' : esc(info) + '<br>Solo en esta factura; la lista no cambia.'}</div>
+    <div class="modos">${modos.map(([k, t]) => `<button data-modo="${k}">${t}</button>`).join('')}</div>
+    <input class="num" id="valor" inputmode="decimal" autocomplete="off">
+    <div class="ayuda" id="ayudaHoja"></div>
+    <button class="btn lleno" id="aplicar">Aplicar</button>
+    <button class="btn" id="cancelarHoja">Cancelar</button>`;
+  $('#fondoHoja').hidden = false; $('#hoja').hidden = false;
+  if (tg) tg.BackButton.show();
+  elegirModo(hoja.modo);
+}
+function elegirModo(m) {
+  hoja.modo = m;
+  document.querySelectorAll('#hoja [data-modo]').forEach(b => b.classList.toggle('sel', b.dataset.modo === m));
+  const v = $('#valor');
+  v.hidden = m === 'regalo' || m === 'normal';
+  v.value = '';
+  v.placeholder = m === 'descuento' ? 'Porcentaje (ej. 10 o 7,5)' : m === 'final' ? 'Precio final por unidad (ej. 5200)' : 'Precio por unidad (ej. 10500)';
+  $('#ayudaHoja').textContent = m === 'final' ? 'En la factura figura el precio de lista y la bonificación que hace falta para llegar a ese precio.'
+    : m === 'regalo' ? 'Va en la factura a $0.' : m === 'normal' ? (hoja.i === null ? 'Vuelven todos al precio de siempre (con la bonificación fija del cliente, si tiene).' : 'Vuelve al precio de siempre (con la bonificación fija del cliente, si tiene).') : '';
+  if (!v.hidden) setTimeout(() => v.focus(), 50);
+}
+function cerrarHoja() { $('#fondoHoja').hidden = true; $('#hoja').hidden = true; hoja = null; if (tg && vista !== 'factura') tg.BackButton.hide(); }
+$('#fondoHoja').addEventListener('click', cerrarHoja);
+$('#hoja').addEventListener('click', e => {
+  if (e.target.dataset.modo) return elegirModo(e.target.dataset.modo);
+  if (e.target.id === 'cancelarHoja') return cerrarHoja();
+  if (e.target.id === 'aplicar') return aplicarPrecio();
+});
+$('#hoja').addEventListener('keydown', e => { if (e.key === 'Enter') aplicarPrecio(); });
+function aplicarPrecio() {
+  const { i, modo } = hoja;
+  const v = num($('#valor').value);
+  const destino = i === null ? F.lineas.filter(l => l.sel && l.base > 0 && !l.cambio) : [F.lineas[i]];
+  if (modo === 'regalo') destino.forEach(l => { l.aj = { tipo: 'regalo' }; });
+  else if (modo === 'normal') destino.forEach(l => { l.aj = { tipo: 'normal' }; });
+  else if (modo === 'precio') {
+    if (!(v > 0)) return aviso('Escribí el precio por unidad.');
+    destino.forEach(l => { l.aj = { tipo: 'precio', valor: Math.round(v * 100) / 100 }; });
+  } else if (modo === 'descuento') {
+    if (!(v >= 0 && v < 100) || $('#valor').value.trim() === '') return aviso('Escribí el porcentaje (ej. 10).');
+    destino.forEach(l => { l.aj = { tipo: 'descuento', valor: v / 100 }; });
+  } else if (modo === 'final') {
+    const l = destino[0];
+    if (!(v > 0)) return aviso('Escribí el precio final por unidad.');
+    if (!(l.base > v)) return aviso(`Ese precio no es menor que ${plata(l.base)}: usá "Precio a mano".`);
+    l.aj = { tipo: 'descuento', valor: 1 - v / l.base };
+  }
+  destino.forEach(l => { l.sel = true; });
+  cerrarHoja();
+  vibrar('success');
+  pintarFactura();
+}
+
+// ---------- Confirmar ----------
+let facturando = false;
+async function facturar() {
+  if (facturando || !F) return;
+  const r = resumen();
+  if (!r.n || r.sinPrecio) return;
+  facturando = true;
+  const b = $('#btnFacturar'); const antes = b.textContent;
+  b.disabled = true; b.innerHTML = '<span class="espera"></span>Haciendo la factura…';
+  const lineas = F.lineas.filter(l => l.sel).map(l => ({ id: l.id, cant: Number(l.cantNueva), resto: l.resto, aj: l.aj }));
+  try {
+    const res = await alBot('facturar', { clienteId: F.cliente.id, lineas, sumarA: F.sumar && F.reciente ? F.reciente.id : null });
+    vibrar('success');
+    mostrar('hecha');
+    const nro = String(res.notaId).padStart(4, '0');
+    $('#hecha').innerHTML = `<div class="ok"><div class="grande">✅</div>
+      <h2>${res.sumada ? `Sumado a la N° ${nro}` : `Factura N° ${nro}`}</h2>
+      <div class="sub">${esc(F.cliente.nombre)} · ${plata(res.total)}</div>
+      <p class="sub">Te llegó al chat con los botones 📄 PDF, 🖼 Foto y 💵 Ya me la pagó.</p></div>
+      ${enTelegram ? '<button class="btn lleno" id="alChat">Ir al chat</button>' : ''}
+      <button class="btn" id="otro">Facturar otro cliente</button>`;
+  } catch (e) {
+    vibrar('error');
+    aviso(e.message, 6000);
+    b.textContent = antes; b.disabled = false;
+  } finally { facturando = false; }
+}
+$('#btnFacturar').addEventListener('click', facturar);
+$('#hecha').addEventListener('click', e => {
+  if (e.target.id === 'alChat') tg.close();
+  if (e.target.id === 'otro') { mostrar('clientes'); cargarClientes(); }
+});
+
+// ---------- Arranque ----------
+if (!TOKEN || !API) $('#clientes').innerHTML = '<div class="vacio">Abrí esta pantalla desde el bot con /factura.</div>';
+else cargarClientes();
+</script>
+</body>
+</html>
