@@ -517,6 +517,13 @@ function activarBuscador() {
     var cod = b.closest('.prod-card').dataset.cod;
     cantidades[cod] = Math.max(0, (cantidades[cod] || 0) + Number(b.dataset.d));
     pintar();
+    // 11/12 (Víctor, cargando 12 maples): "Agregar" pone 1 y abre el teclado de números con el 1 marcado,
+    // así se escribe la cantidad directo (12) en vez de tocar + once veces. Si es 1, alcanza con "Listo".
+    if (b.classList.contains('btn-agregar')) {
+      var campo = b.closest('.prod-card').querySelector('.cant');
+      campo.focus();
+      campo.select();
+    }
   });
   // Otra presentación en el desplegable: la tarjeta pasa a mostrar esa (precio y cantidad propios)
   document.querySelector('main').addEventListener('change', function (e) {
