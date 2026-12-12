@@ -25,6 +25,29 @@
 .aviso-pedido .detalle{display:block;margin-top:4px;color:var(--text);font-size:.85rem}
 .aviso-pedido .cerrar{position:absolute;top:6px;right:8px;background:none;border:0;font-size:1.4rem;line-height:1;color:var(--text);cursor:pointer;padding:6px}
 .aviso-pedido a{display:inline-block;margin-top:8px;color:#fff;background:#25D366;padding:6px 12px;border-radius:6px;text-decoration:none;font-weight:600}
+/* 12/12 (Víctor: "pongo mermeladas en el buscador y tengo que scrollear para ver qué hay"): al tocar el buscador se abre
+   una pantalla propia, con el buscador fijo arriba y abajo solo lo que coincide, por parecido y ordenado por relevancia */
+.busqueda{position:fixed;inset:0;z-index:1050;background:#f6f4ef;display:flex;flex-direction:column}
+.busqueda[hidden]{display:none}
+.bus-cab{display:flex;align-items:center;gap:.5rem;padding:.6rem 3%;background:var(--white);box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.bus-cab .buscador-caja{flex:1;margin:0}
+.bus-cab .buscador{width:100%;font-size:1rem}
+.bus-cerrar{background:none;border:0;font-size:1.05rem;color:var(--primary);font-weight:600;padding:.5rem .4rem;cursor:pointer}
+.bus-cuerpo{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:.6rem 3% 6.5rem}
+.bus-info{color:var(--text);font-size:.85rem;margin:.2rem .2rem .6rem}
+.bus-atajos{display:flex;flex-wrap:wrap;gap:.45rem;margin:.3rem 0 1rem}
+.bus-atajos button{border:1px solid var(--primary);background:var(--white);color:var(--primary);border-radius:20px;padding:.45rem .8rem;font-size:.9rem;cursor:pointer}
+.bus-sep{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text);margin:1rem .2rem .4rem}
+.bus-fila{display:grid;grid-template-columns:56px 1fr;gap:.6rem;align-items:center;background:var(--white);border-radius:12px;padding:.55rem .6rem;margin-bottom:.5rem;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.bus-fila.en-pedido{outline:2px solid var(--primary)}
+.bus-foto{width:56px;height:56px;border-radius:8px;background:#efece4;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--primary)}
+.bus-foto img{width:100%;height:100%;object-fit:cover}
+.bus-fila .prod-nombre{font-size:.9rem;line-height:1.25}
+.bus-marca{font-size:.75rem;color:var(--text)}
+.bus-pie{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.3rem;flex-wrap:wrap}
+.bus-pie .prod-precio{font-size:1.05rem;margin:0}
+.bus-pie .prod-ctrl{margin:0}
+.lista-busca-falsa{cursor:pointer}
 </style>
 </head>
 <body class="pg-lista">
@@ -48,12 +71,20 @@
 <div class="cat-barra">
   <div class="cat-barra-in">
     <label class="buscador-caja"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-      <input class="buscador" id="buscador" type="search" placeholder="Buscar: arándano, miel, pan…" aria-label="Buscar producto"></label>
+      <input class="buscador lista-busca-falsa" id="buscador" type="search" placeholder="Buscar: arándano, miel, pan…" aria-label="Buscar producto" readonly></label>
     <nav class="chips" id="chips" aria-label="Filtrar por cambio de precio"></nav>
   </div>
 </div>
 
 <main class="cat">
+<div class="busqueda" id="busqueda" hidden role="dialog" aria-modal="true" aria-label="Buscar productos">
+  <div class="bus-cab">
+    <label class="buscador-caja"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input class="buscador" id="bus-input" type="search" placeholder="¿Qué buscás? miel, mermelada, pan…" aria-label="Buscar producto" autocomplete="off" enterkeyhint="search"></label>
+    <button type="button" class="bus-cerrar" id="bus-cerrar">Listo</button>
+  </div>
+  <div class="bus-cuerpo" id="bus-cuerpo"></div>
+</div>
 <div id="secciones"></div>
 <div class="lista-estado" id="estado"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Cargando los precios…</div>
 <p class="vacio" id="vacio">No encontramos productos con esa búsqueda. Escribinos por WhatsApp y te lo conseguimos.</p>
@@ -208,7 +239,117 @@ function filtrar() {
   });
   document.getElementById('vacio').style.display = visibles || !activo ? 'none' : 'block';
 }
+
+// ---- Pantalla de búsqueda (12/12) ----
+// Cada palabra de la búsqueda se compara con las del producto (nombre + marca): empieza igual = 1, la contiene = 0,9,
+// una letra distinta = 0,75, dos letras distintas en palabras largas = 0,6, y sinónimos (mermelada ↔ confitura).
+// Primero van los que tienen todas las palabras; después, "parecidos" (la mayoría de las palabras).
+var SINONIMOS = { mermelada: ['confitura'], confitura: ['mermelada'], jalea: ['mermelada'], fideo: ['pasta', 'fusil', 'tallarin', 'spaghetti', 'mostachol', 'tirabuzon'],
+  pasta: ['fideo', 'fusil'], galletita: ['galleta', 'cookie'], galleta: ['galletita'], yerba: ['mate'], aceite: ['oliva'], te: ['hebra', 'saquito'],
+  huevo: ['maple', 'docena'], dulce: ['ddl'], azucar: ['sinazucar'], jugo: ['bebida'], escabeche: ['conserva'] };
+function distancia(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  var v = [], i, j;
+  for (j = 0; j <= b.length; j++) v[j] = j;
+  for (i = 1; i <= a.length; i++) {
+    var prev = v[0]; v[0] = i;
+    for (j = 1; j <= b.length; j++) { var t = v[j]; v[j] = Math.min(v[j] + 1, v[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return v[b.length];
+}
+function puntajePalabra(q, ws, sinSinonimos) {
+  var r = raiz(q), mejor = 0;
+  ws.forEach(function (w) {
+    var s = 0;
+    if (/^\d/.test(r)) s = (w === r || (w.indexOf(r) === 0 && !/^\d/.test(w.slice(r.length)))) ? 1 : 0;
+    else if (w.indexOf(r) === 0 || (r.length >= 4 && r.indexOf(w) === 0 && w.length >= 4)) s = 1;
+    else if (r.length >= 4 && w.indexOf(r) > 0) s = 0.9;
+    else if (r.length >= 5 && casi(w.slice(0, r.length + 1), r)) s = 0.75;
+    else if (r.length >= 7 && distancia(w.slice(0, r.length), r) <= 2) s = 0.6;
+    if (s > mejor) mejor = s;
+  });
+  if (!sinSinonimos && mejor < 1 && SINONIMOS[r]) SINONIMOS[r].forEach(function (sn) { var x = puntajePalabra(sn, ws, true) * 0.95; if (x > mejor) mejor = x; });
+  return mejor;
+}
+function puntaje(qp, p) {
+  if (!qp.length) return 0;
+  var ws = palabras(p.nombre + ' ' + (p.seccion || '')).map(raiz), suma = 0, todas = true;
+  qp.forEach(function (q) { var x = puntajePalabra(q, ws); suma += x; if (x < 0.6) todas = false; });
+  return { s: suma / qp.length, todas: todas };
+}
+function filaBusqueda(p) {
+  var foto = fotoDe(p), info = SECCIONES[p.orden] || { icono: 'fa-basket-shopping' };
+  return '<article class="prod-card bus-fila" data-cod="' + esc(p.cod) + '" data-nombre="' + esc(p.nombre) + '" data-precio="' + (Number(p.precio) || 0) + '">' +
+    '<div class="bus-foto">' + (foto ? '<img src="' + esc(foto) + '" alt="" loading="lazy">' : '<i class="fa-solid ' + info.icono + '" aria-hidden="true"></i>') + '</div>' +
+    '<div><div class="prod-nombre">' + esc(p.nombre) + '</div><div class="bus-marca">' + esc(p.seccion || '') + '</div>' +
+    (p.antes ? '<div class="prod-cambio ' + (p.precio > p.antes ? 'sube' : 'baja') + '">' + (p.precio > p.antes ? '▲' : '▼') + ' antes ' + pesos(p.antes) + '</div>' : '') +
+    '<div class="bus-pie"><div class="prod-precio">' + pesos(p.precio) + '</div>' + controles(p) + '</div></div></article>';
+}
+var ATAJOS = ['Huevos', 'Pan', 'Miel', 'Mermelada', 'Propóleo', 'Jugo', 'Yerba', 'Fideos', 'Galletitas', 'Aceite', 'Dulce de leche', 'Sin TACC'];
+function buscarAhora() {
+  var q = document.getElementById('bus-input').value.trim(), cuerpo = document.getElementById('bus-cuerpo');
+  var qp = palabras(q);
+  if (!qp.length) {
+    cuerpo.innerHTML = '<p class="bus-info">Escribí lo que buscás, aunque no sea el nombre exacto. O tocá uno de estos:</p><div class="bus-atajos">' +
+      ATAJOS.map(function (a) { return '<button type="button" data-atajo="' + esc(a) + '">' + esc(a) + '</button>'; }).join('') + '</div>';
+    return;
+  }
+  var res = productos.map(function (p) { var x = puntaje(qp, p); return { p: p, s: x.s, todas: x.todas }; })
+    .filter(function (x) { return x.todas || x.s >= 0.5; })
+    .sort(function (a, b) { return (b.todas - a.todas) || (b.s - a.s) || (a.p.orden - b.p.orden) || String(a.p.nombre).localeCompare(String(b.p.nombre), 'es'); })
+    .slice(0, 80);
+  var exactos = res.filter(function (x) { return x.todas; }), parecidos = res.filter(function (x) { return !x.todas; });
+  // Los parecidos solo cuando lo exacto es poco (si no, "miel cremosa" llenaba la pantalla con todas las mieles)
+  parecidos = exactos.length >= 8 ? [] : parecidos.slice(0, 20);
+  if (!res.length) {
+    cuerpo.innerHTML = '<p class="bus-info">No encontramos "' + esc(q) + '". Probá con otra palabra, o escribinos por WhatsApp y te lo conseguimos.</p>';
+    return;
+  }
+  cuerpo.innerHTML = '<p class="bus-info">' + exactos.length + (exactos.length === 1 ? ' producto' : ' productos') + (parecidos.length ? ' · y ' + parecidos.length + ' parecidos' : '') + '</p>' +
+    exactos.map(function (x) { return filaBusqueda(x.p); }).join('') +
+    (parecidos.length ? '<h3 class="bus-sep">Parecidos</h3>' + parecidos.map(function (x) { return filaBusqueda(x.p); }).join('') : '');
+  cuerpo.scrollTop = 0;
+  pintar();
+}
+var busAbierta = false;
+function abrirBusqueda() {
+  var panel = document.getElementById('busqueda'), inp = document.getElementById('bus-input');
+  if (!busAbierta) {
+    busAbierta = true;
+    panel.hidden = false;
+    document.body.style.overflow = 'hidden';
+    try { history.pushState({ busqueda: 1 }, ''); } catch (e) {}
+    buscarAhora();
+  }
+  inp.focus();
+}
+function cerrarBusqueda(desdeAtras) {
+  if (!busAbierta) return;
+  busAbierta = false;
+  document.getElementById('busqueda').hidden = true;
+  document.body.style.overflow = '';
+  document.getElementById('bus-cuerpo').innerHTML = '';
+  pintar();
+  if (!desdeAtras) { try { if (history.state && history.state.busqueda) history.back(); } catch (e) {} }
+}
+function activarPantallaBusqueda() {
+  var falso = document.getElementById('buscador');
+  falso.addEventListener('focus', function () { falso.blur(); abrirBusqueda(); });
+  falso.addEventListener('click', abrirBusqueda);
+  var t = null;
+  document.getElementById('bus-input').addEventListener('input', function () { clearTimeout(t); t = setTimeout(buscarAhora, 120); });
+  document.getElementById('bus-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') e.target.blur(); });
+  document.getElementById('bus-cerrar').addEventListener('click', function () { cerrarBusqueda(false); });
+  document.getElementById('bus-cuerpo').addEventListener('click', function (e) {
+    var a = e.target.closest('button[data-atajo]');
+    if (!a) return;
+    var inp = document.getElementById('bus-input');
+    inp.value = a.dataset.atajo; buscarAhora(); inp.focus();
+  });
+  window.addEventListener('popstate', function () { if (busAbierta) cerrarBusqueda(true); });
+}
 function activarBuscador() {
+  activarPantallaBusqueda();
   document.getElementById('buscador').addEventListener('input', filtrar);
   document.getElementById('chips').addEventListener('click', function (e) {
     var b = e.target.closest('button.sem-filtro');
