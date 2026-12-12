@@ -298,6 +298,8 @@ function buscarAhora() {
     .filter(function (x) { return x.todas || x.s >= 0.5; })
     .sort(function (a, b) { return (b.todas - a.todas) || (b.s - a.s) || (a.p.orden - b.p.orden) || String(a.p.nombre).localeCompare(String(b.p.nombre), 'es'); })
     .slice(0, 80);
+  clearTimeout(tBusEv);
+  if (q.length >= 2) tBusEv = setTimeout(function () { registrar(res.length ? 'busqueda' : 'sin_resultado', q, res.filter(function (x) { return x.todas; }).length); }, 1500);
   var exactos = res.filter(function (x) { return x.todas; }), parecidos = res.filter(function (x) { return !x.todas; });
   // Los parecidos solo cuando lo exacto es poco (si no, "miel cremosa" llenaba la pantalla con todas las mieles)
   parecidos = exactos.length >= 8 ? [] : parecidos.slice(0, 20);
@@ -344,7 +346,7 @@ function activarPantallaBusqueda() {
     var a = e.target.closest('button[data-atajo]');
     if (!a) return;
     var inp = document.getElementById('bus-input');
-    inp.value = a.dataset.atajo; buscarAhora(); inp.focus();
+    inp.value = a.dataset.atajo; registrar('atajo', a.dataset.atajo); buscarAhora(); inp.focus();
   });
   window.addEventListener('popstate', function () { if (busAbierta) cerrarBusqueda(true); });
 }
@@ -547,7 +549,7 @@ function activarBuscador() {
     document.getElementById('chips').innerHTML = filtrosHtml;
     // Los huevos, lo que más se vende, ya abiertos (26/11)
     var huevos = document.getElementById('marca-10');
-    if (huevos) { huevos.open = true; dibujarMarca('10'); }
+    if (huevos) { huevos.dataset.auto = '1'; huevos.open = true; dibujarMarca('10'); }
   }
   // 9/12: páginas del catálogo de Consenzo (2026) de cada marca, arriba de sus productos (web/fotos/marcas).
   // Tocando una se abre grande.
@@ -568,6 +570,14 @@ function activarBuscador() {
   }
 
   function pintar() {
+    if (typeof antesCant === 'object' && antesCant) {
+      Object.keys(cantidades).forEach(function (cod) {
+        var a = antesCant[cod] || 0, n = cantidades[cod] || 0;
+        if (!a && n > 0) registrar('agrega', cod, n);
+      });
+      Object.keys(antesCant).forEach(function (cod) { if (antesCant[cod] > 0 && !(cantidades[cod] > 0)) registrar('quita', cod); });
+      antesCant = JSON.parse(JSON.stringify(cantidades));
+    }
     var unidades = 0, lineas = [], filas = [], total = 0;
     Array.prototype.forEach.call(document.querySelectorAll('.prod-card'), function (t) {
       var c = cantidades[t.dataset.cod] || 0;
@@ -618,7 +628,11 @@ function activarBuscador() {
   }
 
   document.querySelector('main').addEventListener('toggle', function (e) {
-    if (e.target.matches && e.target.matches('details.marca') && e.target.open) dibujarMarca(e.target.dataset.orden);
+    if (e.target.matches && e.target.matches('details.marca') && e.target.open) {
+      dibujarMarca(e.target.dataset.orden);
+      if (e.target.dataset.auto) delete e.target.dataset.auto;
+      else if (!e.target.dataset.porBusqueda && marcas[e.target.dataset.orden]) registrar('marca', marcas[e.target.dataset.orden].nombre);
+    }
   }, true);
   // 5/12: recuadro arriba de la lista con lo pendiente de entrega y la elección sumar / anular
   function dibujarPendiente() {
@@ -734,6 +748,27 @@ function activarBuscador() {
   // de envío y se reintenta (al volver a la lista, cada 30 segundos y al abrirla de nuevo) hasta que la función
   // contesta "ok". Con el número de envío, los reintentos no duplican el pedido.
   var URL_PEDIDO = FUNCION.replace(/\/catalogo$/, '/pedido-web');
+  // 12/12 (Víctor: "saber qué producto busca cada cliente y de qué forma, no solo sus entradas"): lo que hace en la
+  // lista (qué busca, qué busca y no encuentra, qué marcas abre, qué agrega o saca y si manda el pedido) se junta y se
+  // manda cada 15 segundos y al salir de la página a la función lista-eventos. Lo que hace Víctor no se registra.
+  var URL_EVENTOS = FUNCION.replace(/\/catalogo$/, '/lista-eventos');
+  var colaEv = [], sesionEv = nuevoEnvio(), antesCant = {}, tBusEv = null;
+  function registrar(t, d, n) {
+    if (colaEv.length < 300) colaEv.push({ t: t, d: String(d || '').slice(0, 80), n: typeof n === 'number' && isFinite(n) ? n : null });
+  }
+  function mandarEventos() {
+    if (!colaEv.length) return;
+    var visor = ''; try { visor = localStorage.getItem('mcVisor') || ''; } catch (e) {}
+    while (colaEv.length) {
+      var cuerpo = JSON.stringify({ c: token, s: sesionEv, v: visor || undefined, ev: colaEv.splice(0, 50) });
+      var ok = false;
+      try { ok = navigator.sendBeacon && navigator.sendBeacon(URL_EVENTOS, cuerpo); } catch (e) {}
+      if (!ok) fetch(URL_EVENTOS, { method: 'POST', keepalive: true, body: cuerpo }).catch(function () {});
+    }
+  }
+  setInterval(mandarEventos, 15000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') mandarEventos(); });
+  window.addEventListener('pagehide', mandarEventos);
   var CLAVE_PENDIENTES = 'pedidosSinConfirmar:' + token;
   var VENCE_MS = 3 * 24 * 60 * 60 * 1000;
   function leerPendientes() {
@@ -772,6 +807,7 @@ function activarBuscador() {
     Promise.all(l.map(enviarPedido)).then(function () { reintentando = false; }, function () { reintentando = false; });
   }
   document.getElementById('mandar').addEventListener('click', function () {
+    registrar('envia', '', Object.keys(cantidades).filter(function (k) { return cantidades[k] > 0; }).length); setTimeout(mandarEventos, 0);
     var items = [];
     Object.keys(cantidades).forEach(function (cod) { var c = Number(cantidades[cod]) || 0; if (c > 0) items.push({ cod: cod, cant: c }); });
     if (!items.length) return;
