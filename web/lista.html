@@ -844,7 +844,8 @@ function activarBuscador() {
 
   function cargar() {
   var refresco = !primeraCarga;
-  return fetch(FUNCION + '?c=' + encodeURIComponent(token), { cache: 'no-store' })
+  var vVisor = new URLSearchParams(location.search).get('v') || '';
+  return fetch(FUNCION + '?c=' + encodeURIComponent(token) + (vVisor ? '&v=' + encodeURIComponent(vVisor) : ''), { cache: 'no-store' })
     .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
     .then(function (res) {
       if (refresco && !res.ok) return; // al refrescar, si falla, queda lo que había
