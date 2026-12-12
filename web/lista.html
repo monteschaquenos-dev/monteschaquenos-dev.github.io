@@ -750,7 +750,8 @@ function activarBuscador() {
   }
   // Manda uno y espera la respuesta: "ok" (o un error que no se arregla reintentando) lo saca de los pendientes
   function enviarPedido(p) {
-    var cuerpo = JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e, anular: !!p.anular });
+    var visor = ''; try { visor = localStorage.getItem('mcVisor') || ''; } catch (e) {}
+    var cuerpo = JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e, anular: !!p.anular, v: visor || undefined });
     // Como texto simple: sin preflight de CORS (1/12: con JSON el navegador no lo mandaba)
     return fetch(URL_PEDIDO, { method: 'POST', keepalive: true, body: cuerpo })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
@@ -844,7 +845,11 @@ function activarBuscador() {
 
   function cargar() {
   var refresco = !primeraCarga;
+  // 12/12 (Víctor abre la lista de sus clientes desde el WhatsApp de cada uno para cargarles el pedido): su teléfono
+  // queda reconocido (al abrir /milista o el botón 🛒 del bot) y desde ahí sus entradas no cuentan como visitas del
+  // cliente y sus pedidos quedan marcados como "cargados por Víctor".
   var vVisor = new URLSearchParams(location.search).get('v') || '';
+  try { if (vVisor) localStorage.setItem('mcVisor', vVisor); else vVisor = localStorage.getItem('mcVisor') || ''; } catch (e) {}
   return fetch(FUNCION + '?c=' + encodeURIComponent(token) + (vVisor ? '&v=' + encodeURIComponent(vVisor) : ''), { cache: 'no-store' })
     .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
     .then(function (res) {
@@ -854,6 +859,7 @@ function activarBuscador() {
         estado('Pedinos uno nuevo por <a href="' + pedirLink + '" target="_blank" rel="noopener">WhatsApp</a> y te lo mandamos.');
         return;
       }
+      if (res.d.vista === 'propia') { try { localStorage.setItem('mcVisor', token); } catch (e) {} }
       cliente = res.d.cliente || '';
       // 27/11, Víctor: "dice hola particular... es un genérico que no sirve". Un nombre genérico no se muestra.
       // El cliente genérico lo usan varias personas: tampoco "Lo que sueles pedir" (serían los pedidos de otros)
