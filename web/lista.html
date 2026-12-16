@@ -128,6 +128,16 @@
   // 5/12 (Víctor: Gramon volvió a pedir lo que ya tenía pedido): lo pedido y todavía no entregado [{ cod, nombre, cant, desde }]
   // y qué quiere hacer el cliente con eso: 'sumar' (el pedido nuevo se agrega) o 'anular' (el nuevo reemplaza al anterior)
   var pendientes = [], modoPend = 'sumar';
+  // 16/12 (Víctor: "envía el pedido, pero después ofrece enviar el pedido por WhatsApp"): en Android, el link wa.me
+  // abierto desde el navegador de WhatsApp (o en una pestaña nueva) muestra la página intermedia de WhatsApp con
+  // "Continuar al chat", un segundo toque. En Android se abre la app directo (whatsapp://, sirve para WhatsApp y
+  // WhatsApp Business) en el mismo toque que registra el pedido. En iPhone wa.me ya abre la app directo: queda igual.
+  var ANDROID = /Android/i.test(navigator.userAgent || '');
+  var textoWsp = '';
+  function linkWa(texto) { return 'https://wa.me/' + WSP + '?text=' + encodeURIComponent(texto); }
+  function linkWsp(texto) { return ANDROID ? 'whatsapp://send?phone=' + WSP + '&text=' + encodeURIComponent(texto) : linkWa(texto); }
+  // whatsapp:// no carga otra página: se abre en la misma pestaña (con target _blank quedaría una pestaña en blanco)
+  if (ANDROID) document.getElementById('mandar').removeAttribute('target');
   function fechaCorta(f) { var x = String(f || '').slice(0, 10).split('-'); return x.length === 3 ? x[2] + '/' + x[1] : ''; }
   function desdePend() { return pendientes.map(function (x) { return x.desde; }).filter(Boolean).sort()[0] || ''; }
   var habituales = []; // 27/11: lo que suele pedir este cliente [{ cod, cant }] (la cantidad de la última vez)
@@ -619,7 +629,8 @@ function activarBuscador() {
     else if (repetidos.length) rp.innerHTML = '<b>Ojo: esto ya lo tenés pedido y sin entregar:</b> ' +
       repetidos.map(function (x) { return esc(numero(x.cant) + ' x ' + x.nombre); }).join(', ') + '. Si lo dejás, se suma a lo que ya pediste.';
     rp.hidden = !(anula || repetidos.length);
-    document.getElementById('mandar').href = 'https://wa.me/' + WSP + '?text=' + encodeURIComponent(texto);
+    textoWsp = texto;
+    document.getElementById('mandar').href = linkWsp(texto);
     document.getElementById('revisar-lista').innerHTML = filas.join('');
     document.getElementById('revisar-total').textContent = pesos(total);
     document.getElementById('revisar-cliente').textContent = (cliente ? cliente + ' · ' : '') + new Date().toLocaleDateString('es-AR');
@@ -815,9 +826,38 @@ function activarBuscador() {
     guardarPendientes(leerPendientes().concat([p]));
     setTimeout(revisarSinConfirmar, 20000);
     // sendBeacon sigue aunque la página se vaya a WhatsApp; el fetch trae la respuesta para saber si llegó.
-    try { if (navigator.sendBeacon) navigator.sendBeacon(URL_PEDIDO, new Blob([JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e, anular: p.anular })], { type: 'text/plain' })); } catch (e) {}
+    // 16/12: el beacon lleva la misma clave del teléfono de Víctor que el fetch (antes el que llegaba primero decidía
+    // si el pedido quedaba como "armado por Víctor" o no). Los dos llevan el mismo número de envío: queda uno solo.
+    var visor = ''; try { visor = localStorage.getItem('mcVisor') || ''; } catch (e) {}
+    try { if (navigator.sendBeacon) navigator.sendBeacon(URL_PEDIDO, new Blob([JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e, anular: p.anular, v: visor || undefined })], { type: 'text/plain' })); } catch (e) {}
     enviarPedido(p);
+    if (ANDROID) vigilarQueAbra(textoWsp);
   });
+  // 16/12: en Android, si en unos segundos la página no se fue a WhatsApp (el navegador no lo abrió), queda a la vista
+  // un botón "Abrir WhatsApp" con el pedido escrito. El pedido ya quedó registrado igual: es solo para el mensaje.
+  var linkNoAbrio = '';
+  function vigilarQueAbra(texto) {
+    var salio = false;
+    function marcar() { salio = true; }
+    function alVolver() { if (document.visibilityState === 'hidden') salio = true; }
+    linkNoAbrio = '';
+    window.addEventListener('blur', marcar);
+    window.addEventListener('pagehide', marcar);
+    document.addEventListener('visibilitychange', alVolver);
+    setTimeout(function () {
+      window.removeEventListener('blur', marcar);
+      window.removeEventListener('pagehide', marcar);
+      document.removeEventListener('visibilitychange', alVolver);
+      if (salio || document.visibilityState === 'hidden' || !document.hasFocus()) return;
+      linkNoAbrio = linkWa(texto);
+      var c = null; try { c = JSON.parse(localStorage.getItem(CLAVE_CONFIRMADO) || 'null'); } catch (e) {}
+      if (c && Date.now() - c.ts < 60000) avisoConfirmado(c);
+      else mostrarAviso('<b>Tu pedido se está registrando.</b><span class="detalle">Si WhatsApp no se abrió solo, tocá acá para mandarle el mensaje a Víctor.</span>' + botonNoAbrio());
+    }, 2500);
+  }
+  function botonNoAbrio() {
+    return linkNoAbrio ? '<a href="' + esc(linkNoAbrio) + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '';
+  }
   // 4/12 (Víctor: Gramon mandó el pedido por la lista y no apretó enviar en WhatsApp): constancia en la pantalla del
   // cliente. Cuando el servidor confirma, "✅ Víctor recibió tu pedido N° …" (queda a la vista un día, también si vuelve
   // a abrir la lista). Si un pedido no se confirma en unos segundos, el aviso de que todavía no le llegó.
@@ -842,7 +882,8 @@ function activarBuscador() {
   });
   function avisoConfirmado(c) {
     mostrarAviso('<b>✅ Víctor recibió tu pedido N° ' + esc(String(c.id)) + '</b><span class="detalle">' + c.n + (c.n === 1 ? ' producto' : ' productos') +
-      ' · ' + hora(c.ts) + '. No hace falta que mandes nada más.</span>');
+      ' · ' + hora(c.ts) + '. No hace falta que mandes nada más.</span>' +
+      (linkNoAbrio ? '<span class="detalle">¿No se abrió WhatsApp? Si querés mandarle también el mensaje:</span>' + botonNoAbrio() : ''));
   }
   function confirmado(p, id) {
     var c = { id: id, n: p.items.length, ts: Date.now() };
