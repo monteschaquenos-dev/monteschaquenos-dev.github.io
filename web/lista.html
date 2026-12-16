@@ -796,8 +796,10 @@ function activarBuscador() {
   }
   // Manda uno y espera la respuesta: "ok" (o un error que no se arregla reintentando) lo saca de los pendientes
   function enviarPedido(p) {
-    var visor = ''; try { visor = localStorage.getItem('mcVisor') || ''; } catch (e) {}
-    var cuerpo = JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e, anular: !!p.anular, v: visor || undefined });
+    // 16/12 (Víctor: "la idea es que los clientes se acostumbren a usarlo; mientras tanto los sigo cargando yo"): el pedido
+    // que manda desde la lista de un cliente cuenta como hecho por el cliente, así que no lleva la clave de su teléfono.
+    // (Sus entradas a la lista siguen sin contar como visitas del cliente.)
+    var cuerpo = JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e, anular: !!p.anular });
     // Como texto simple: sin preflight de CORS (1/12: con JSON el navegador no lo mandaba)
     return fetch(URL_PEDIDO, { method: 'POST', keepalive: true, body: cuerpo })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
@@ -826,10 +828,8 @@ function activarBuscador() {
     guardarPendientes(leerPendientes().concat([p]));
     setTimeout(revisarSinConfirmar, 20000);
     // sendBeacon sigue aunque la página se vaya a WhatsApp; el fetch trae la respuesta para saber si llegó.
-    // 16/12: el beacon lleva la misma clave del teléfono de Víctor que el fetch (antes el que llegaba primero decidía
-    // si el pedido quedaba como "armado por Víctor" o no). Los dos llevan el mismo número de envío: queda uno solo.
-    var visor = ''; try { visor = localStorage.getItem('mcVisor') || ''; } catch (e) {}
-    try { if (navigator.sendBeacon) navigator.sendBeacon(URL_PEDIDO, new Blob([JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e, anular: p.anular, v: visor || undefined })], { type: 'text/plain' })); } catch (e) {}
+    // El beacon y el fetch mandan lo mismo y con el mismo número de envío: queda un solo pedido.
+    try { if (navigator.sendBeacon) navigator.sendBeacon(URL_PEDIDO, new Blob([JSON.stringify({ c: token, h: p.h, items: p.items, e: p.e, anular: p.anular })], { type: 'text/plain' })); } catch (e) {}
     enviarPedido(p);
     if (ANDROID) vigilarQueAbra(textoWsp);
   });
