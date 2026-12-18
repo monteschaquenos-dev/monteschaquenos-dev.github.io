@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Cargar compras · Montes Chaqueños</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  /* Pantalla de compras (18/12): se elige qué es (factura o nota de crédito), de qué proveedor, y se saca la foto
+     o se sube el archivo. Así el bot no tiene que adivinar qué le mandaste. Se abre con /compras en el bot, o en
+     cualquier navegador con el mismo link. */
+  :root {
+    --fondo: var(--tg-theme-bg-color, #f6f4ef); --texto: var(--tg-theme-text-color, #1d1d1b);
+    --suave: var(--tg-theme-hint-color, #6f6a60); --tarjeta: var(--tg-theme-secondary-bg-color, #fff);
+    --boton: var(--tg-theme-button-color, #7a4b2a); --boton-texto: var(--tg-theme-button-text-color, #fff);
+    --nc: #2f7d5b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  .paso { color: var(--suave); font-size: 14px; margin: 0 0 16px; }
+  .grande { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px 16px; margin-bottom: 12px;
+    border: 2px solid transparent; border-radius: 16px; background: var(--tarjeta); color: var(--texto);
+    font-size: 18px; font-weight: 600; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .grande .ico { font-size: 30px; }
+  .grande small { display: block; font-weight: 400; color: var(--suave); font-size: 14px; margin-top: 2px; }
+  .grande.sel { border-color: var(--boton); }
+  .grande.nc.sel { border-color: var(--nc); }
+  #provs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .chip { padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(0,0,0,.15); background: var(--tarjeta); color: var(--texto); font-size: 15px; }
+  .chip.sel { background: var(--boton); color: var(--boton-texto); border-color: var(--boton); font-weight: 600; }
+  .elegido { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--boton); color: var(--boton-texto); font-size: 14px; font-weight: 600; }
+  .elegido.nc { background: var(--nc); }
+  .volver { background: none; border: none; color: var(--boton); font-size: 15px; padding: 6px 0; margin-bottom: 8px; }
+  .oculto { display: none !important; }
+  #vista { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 12px; background: #000; margin: 6px 0 14px; }
+  .fila { display: flex; gap: 10px; }
+  .fila button { flex: 1; padding: 15px; border-radius: 14px; border: none; font-size: 17px; font-weight: 600; }
+  .primario { background: var(--boton); color: var(--boton-texto); }
+  .secundario { background: rgba(0,0,0,.07); color: var(--texto); }
+  #aviso { margin: 10px 0; color: #b3261e; font-weight: 600; }
+  #listo { text-align: center; padding-top: 12vh; }
+  #listo .ico { font-size: 60px; }
+</style>
+</head>
+<body>
+<main>
+  <!-- Paso 1: qué es -->
+  <section id="p1">
+    <h1>Cargar una compra</h1>
+    <p class="paso">Paso 1 de 3 · ¿Qué vas a cargar?</p>
+    <button class="grande" data-tipo="factura"><span class="ico">🧾</span><span>Factura o remito<small>Mercadería que compraste: suma a lo que le debés al proveedor</small></span></button>
+    <button class="grande nc" data-tipo="nc"><span class="ico">↩️</span><span>Nota de crédito<small>Mercadería que devolviste: resta de lo que le debés</small></span></button>
+  </section>
+
+  <!-- Paso 2: de quién -->
+  <section id="p2" class="oculto">
+    <button class="volver" data-ir="p1">‹ Volver</button>
+    <h1>¿De qué proveedor?</h1>
+    <p class="paso">Paso 2 de 3 · <span id="tipoElegido" class="elegido"></span></p>
+    <div id="provs"></div>
+    <p class="paso">Si no está en la lista, seguí igual y el bot te pregunta.</p>
+  </section>
+
+  <!-- Paso 3: la foto -->
+  <section id="p3" class="oculto">
+    <button class="volver" data-ir="p2">‹ Volver</button>
+    <h1>La foto</h1>
+    <p class="paso">Paso 3 de 3 · <span id="resumen"></span></p>
+    <button class="grande" id="camara"><span class="ico">📷</span><span>Sacar la foto con la cámara<small>Te guía para que salga derecha y se lea bien</small></span></button>
+    <button class="grande" id="archivo"><span class="ico">📁</span><span>Subir una foto que ya tenés<small>De la galería o una que te mandaron por WhatsApp</small></span></button>
+    <input type="file" id="entrada" accept="image/*" class="oculto">
+    <img id="vista" class="oculto" alt="Vista previa">
+    <div id="aviso"></div>
+    <div id="revisar" class="fila oculto">
+      <button class="secundario" id="otraFoto">↺ Otra foto</button>
+      <button class="primario" id="mandar">✅ Mandar al bot</button>
+    </div>
+  </section>
+
+  <!-- Listo -->
+  <section id="listo" class="oculto">
+    <div class="ico">✅</div>
+    <p id="listoTexto"></p>
+    <div class="fila">
+      <button class="secundario" id="otraMas">Cargar otra</button>
+      <button class="primario" id="cerrar">Listo</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+  const q = new URLSearchParams(location.search);
+  const TOKEN = q.get('t') || '';
+  const API = q.get('api') || 'https://kvobkqaujufugdyxxovb.supabase.co/functions/v1/escaneo';
+  const PROVS = (q.get('p') || '').split('|').map(s => s.trim()).filter(Boolean);
+  const $ = id => document.getElementById(id);
+  const NOMBRE = { factura: 'Factura', nc: 'Nota de crédito' };
+  let tipo = '', proveedor = '', foto = null;
+
+  function ir(id) {
+    for (const s of document.querySelectorAll('main > section')) s.classList.toggle('oculto', s.id !== id);
+    window.scrollTo(0, 0);
+  }
+  function vibrar(t) { try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(t); } catch (e) {} }
+
+  if (!TOKEN) {
+    document.querySelector('main').innerHTML = '<p style="padding-top:20vh;text-align:center">Abrí esta pantalla desde el bot, con <b>/compras</b>.</p>';
+    return;
+  }
+
+  // Paso 1
+  for (const b of document.querySelectorAll('#p1 .grande')) {
+    b.onclick = () => {
+      tipo = b.dataset.tipo;
+      const et = $('tipoElegido');
+      et.textContent = NOMBRE[tipo];
+      et.classList.toggle('nc', tipo === 'nc');
+      ir('p2');
+    };
+  }
+  // Paso 2
+  function elegirProveedor(p) {
+    proveedor = p;
+    $('resumen').innerHTML = '<span class="elegido' + (tipo === 'nc' ? ' nc' : '') + '">' + NOMBRE[tipo] + '</span> ' +
+      (proveedor ? 'de <b>' + proveedor.replace(/</g, '&lt;') + '</b>' : '(el bot te pregunta el proveedor)');
+    limpiarFoto();
+    ir('p3');
+  }
+  for (const p of PROVS) {
+    const c = document.createElement('button');
+    c.className = 'chip'; c.textContent = p;
+    c.onclick = () => elegirProveedor(p);
+    $('provs').appendChild(c);
+  }
+  const otro = document.createElement('button');
+  otro.className = 'chip'; otro.textContent = 'Otro / no sé';
+  otro.onclick = () => elegirProveedor('');
+  $('provs').appendChild(otro);
+  for (const b of document.querySelectorAll('.volver')) b.onclick = () => ir(b.dataset.ir);
+
+  // Paso 3: cámara con guía (la pantalla de siempre, con lo elegido)
+  $('camara').onclick = () => {
+    const u = new URL('escanear.html', location.href);
+    u.searchParams.set('t', TOKEN);
+    u.searchParams.set('api', API);
+    u.searchParams.set('tipo', tipo);
+    if (proveedor) u.searchParams.set('prov', proveedor);
+    location.href = u.toString();
+  };
+  // Paso 3: foto que ya está en el teléfono
+  $('archivo').onclick = () => $('entrada').click();
+  $('entrada').onchange = async () => {
+    const f = $('entrada').files && $('entrada').files[0];
+    $('entrada').value = '';
+    if (!f) return;
+    $('aviso').textContent = '';
+    try {
+      foto = await achicar(f);
+      $('vista').src = foto;
+      $('vista').classList.remove('oculto');
+      $('revisar').classList.remove('oculto');
+      $('camara').classList.add('oculto'); $('archivo').classList.add('oculto');
+    } catch (e) {
+      $('aviso').textContent = 'No pude abrir esa imagen. Si es un PDF, mandalo directo al chat del bot.';
+    }
+  };
+  // Hasta 2400 px de lado largo, en JPG: la letra se lee bien y no pesa demasiado
+  function achicar(archivo) {
+    return new Promise((ok, mal) => {
+      const img = new Image();
+      img.onload = () => {
+        const f = Math.min(1, 2400 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+        const x = c.getContext('2d');
+        x.imageSmoothingQuality = 'high';
+        x.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(img.src);
+        ok(c.toDataURL('image/jpeg', 0.9));
+      };
+      img.onerror = mal;
+      img.src = URL.createObjectURL(archivo);
+    });
+  }
+  function limpiarFoto() {
+    foto = null;
+    $('vista').classList.add('oculto'); $('revisar').classList.add('oculto');
+    $('camara').classList.remove('oculto'); $('archivo').classList.remove('oculto');
+    $('aviso').textContent = '';
+  }
+  $('otraFoto').onclick = limpiarFoto;
+
+  $('mandar').onclick = async () => {
+    if (!foto) return;
+    const btn = $('mandar');
+    btn.disabled = true; btn.textContent = 'Mandando…';
+    try {
+      const r = await fetch(API, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ t: TOKEN, imagen: foto.split(',')[1], proveedor, tipo })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo mandar (' + r.status + ')');
+      vibrar('success');
+      $('listoTexto').innerHTML = '<b>' + NOMBRE[tipo] + ' mandada.</b><br>Volvé al chat: el bot ya la está leyendo' +
+        (proveedor ? ' (' + proveedor.replace(/</g, '&lt;') + ')' : '') + '.';
+      ir('listo');
+    } catch (e) {
+      vibrar('error');
+      $('aviso').textContent = '⚠️ ' + e.message;
+    } finally {
+      btn.disabled = false; btn.textContent = '✅ Mandar al bot';
+    }
+  };
+  $('otraMas').onclick = () => { tipo = ''; proveedor = ''; limpiarFoto(); ir('p1'); };
+  $('cerrar').onclick = () => { if (tg) tg.close(); else window.close(); };
+})();
+</script>
+</body>
+</html>

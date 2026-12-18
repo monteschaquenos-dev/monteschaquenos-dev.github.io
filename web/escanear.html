@@ -88,19 +88,27 @@
   const TOKEN = q.get('t') || '';
   const API = q.get('api') || 'https://kvobkqaujufugdyxxovb.supabase.co/functions/v1/escaneo';
   const PROVS = (q.get('p') || '').split('|').map(s => s.trim()).filter(Boolean);
+  // 18/12: desde la pantalla de compras ya vienen elegidos qué es (factura / nota de crédito) y el proveedor
+  const TIPO = q.get('tipo') === 'nc' ? 'nc' : (q.get('tipo') === 'factura' ? 'factura' : '');
+  const PROV_ELEGIDO = (q.get('prov') || '').trim();
+  const QUE = TIPO === 'nc' ? 'Nota de crédito' : 'Factura';
 
   const $ = id => document.getElementById(id);
   const video = $('video'), marco = $('marco'), vista = $('vista'), consejo = $('consejo');
   const disparo = $('disparo'), autoBtn = $('auto'), luzBtn = $('luz');
   const chico = document.createElement('canvas');
-  let stream = null, track = null, auto = true, linterna = false, proveedor = '';
+  let stream = null, track = null, auto = true, linterna = false, proveedor = PROV_ELEGIDO;
   let buenos = 0, ultimaDeteccion = null, enRevision = false, fotoLista = null, analizando = false;
 
   function vibrar(tipo) { try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(tipo); } catch (e) {} }
   function mostrarError(texto) { $('errorTexto').innerHTML = texto; $('error').style.display = 'flex'; }
 
   // Proveedor (opcional): así el bot no te pregunta de quién es
-  if (PROVS.length) {
+  if (PROV_ELEGIDO) {
+    const b = document.createElement('span');
+    b.className = 'chip sel'; b.textContent = (TIPO === 'nc' ? '↩️ Nota de crédito · ' : '🧾 ') + PROV_ELEGIDO;
+    $('provs').appendChild(b);
+  } else if (PROVS.length) {
     for (const p of PROVS) {
       const b = document.createElement('button');
       b.className = 'chip'; b.textContent = p;
@@ -250,12 +258,12 @@
     try {
       const r = await fetch(API, {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ t: TOKEN, imagen: fotoLista.split(',')[1], proveedor })
+        body: JSON.stringify({ t: TOKEN, imagen: fotoLista.split(',')[1], proveedor, tipo: TIPO })
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo mandar (' + r.status + ')');
       vibrar('success');
-      $('finalTexto').innerHTML = '<b>Factura mandada.</b><br>Volvé al chat: el bot ya la está leyendo' + (proveedor ? ' (' + proveedor + ')' : '') + '.';
+      $('finalTexto').innerHTML = '<b>' + QUE + ' mandada.</b><br>Volvé al chat: el bot ya la está leyendo' + (proveedor ? ' (' + proveedor + ')' : '') + '.';
       $('final').style.display = 'flex';
     } catch (e) {
       vibrar('error');
