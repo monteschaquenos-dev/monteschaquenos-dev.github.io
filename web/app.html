@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Montes Chaqueños</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  /* App nueva de Montes Chaqueños (23/12/2026). Primera pantalla que funciona: Facturar y entregar.
+     Se abre con /app en el bot. Por ahora el que hace cada cosa es el bot (bot/facturar-app.js), con el mismo
+     código que /factura: la página deja el pedido en panel-bot y espera la respuesta. */
+  :root { --fondo: #F6F4EE; --tarjeta: #FFFFFF; --texto: #1F2A1F; --suave: #5B6358; --verde: #2F6B3A; --verde-claro: #DDEEDF;
+          --verde-osc: #1E5A2A; --naranja: #B5651D; --naranja-claro: #F6E3CC; --naranja-osc: #7A4410; --rojo: #8A2E22;
+          --linea: #EEEAE1; --borde: #D6D1C4; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.4 Inter, system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  .app { max-width: 520px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  header { padding: 18px 18px 10px; }
+  header h1 { margin: 0; font-size: 26px; font-weight: 700; }
+  header .sub { margin: 2px 0 0; font-size: 13px; color: var(--suave); }
+  .volver { background: none; border: none; padding: 6px 0; font: 500 14px Inter, sans-serif; color: var(--verde); }
+  main { padding: 0 14px; display: flex; flex-direction: column; gap: 10px; }
+  .pestanas { display: flex; gap: 8px; padding: 0 18px 10px; }
+  .pestanas button { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); font: 500 13px Inter, sans-serif; }
+  .pestanas button.sel { background: var(--texto); color: #fff; border-color: var(--texto); font-weight: 600; }
+  .buscar { width: 100%; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--borde); background: var(--tarjeta); font: 15px Inter, sans-serif; color: var(--texto); }
+  .card { background: var(--tarjeta); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px; border: none; text-align: left; font: inherit; color: inherit; width: 100%; }
+  .card .fila1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card .nom { font-size: 16px; font-weight: 600; }
+  .card .det { font-size: 13px; color: var(--suave); }
+  .chip { font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
+  .chip.ok { color: var(--verde-osc); background: var(--verde-claro); }
+  .chip.falta { color: var(--naranja-osc); background: var(--naranja-claro); }
+  .chip.gris { color: #3F473D; background: #ECE9E1; }
+  .chip.debe { color: var(--rojo); background: #F5DDD8; }
+  .caja { background: var(--tarjeta); border-radius: 14px; padding: 12px 14px; }
+  .caja.nohay { border: 1px dashed #D9B892; }
+  .caja h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+  .caja.hay h3 { color: var(--verde-osc); }
+  .caja.nohay h3 { color: var(--naranja-osc); }
+  .ren { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--linea); }
+  .ren:last-child { border-bottom: none; }
+  .ren .txt { flex: 1; min-width: 0; }
+  .ren .p { font-size: 14px; }
+  .ren .m { font-size: 12px; color: var(--suave); }
+  .ren .s { font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .paso { display: flex; align-items: center; background: var(--fondo); border-radius: 10px; }
+  .paso button { width: 36px; height: 36px; border: none; background: none; color: var(--verde); font: 700 18px Inter, sans-serif; }
+  .paso span { min-width: 28px; text-align: center; font-weight: 600; }
+  .mas { width: 44px; height: 36px; border-radius: 10px; border: 1px solid var(--borde); background: var(--tarjeta); font: 700 18px Inter, sans-serif; color: var(--verde); flex: none; }
+  .quitar { width: 36px; height: 36px; border-radius: 10px; border: none; background: var(--fondo); color: var(--suave); font: 600 16px Inter, sans-serif; flex: none; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 4px 0; }
+  .total span:first-child { color: #3F473D; }
+  .total b { font-size: 26px; }
+  .gana { font-size: 13px; color: var(--verde-osc); text-align: right; padding: 0 4px; }
+  .btn { height: 48px; border-radius: 12px; border: 1px solid var(--borde); background: var(--tarjeta); font: 600 15px Inter, sans-serif; color: var(--texto); width: 100%; }
+  .btn.verde { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .btn.negro { background: var(--texto); border-color: var(--texto); color: #fff; }
+  .btn:disabled { opacity: .5; }
+  .grilla { display: grid; gap: 8px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .g4 .btn { height: 44px; font-size: 12px; font-weight: 500; background: var(--fondo); padding: 0 2px; }
+  .g4 .btn.sel { background: var(--verde); color: #fff; border-color: var(--verde); }
+  .monto { width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--borde); padding: 0 14px; font: 600 18px Inter, sans-serif; color: var(--texto); }
+  .vacio { text-align: center; color: var(--suave); padding: 40px 12px; }
+  .espera { display: inline-block; width: 18px; height: 18px; border: 3px solid var(--linea); border-top-color: var(--verde); border-radius: 50%; animation: gira .8s linear infinite; vertical-align: -4px; margin-right: 8px; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .espera { animation: none; } }
+  .listo { background: var(--verde); color: #fff; border-radius: 16px; padding: 16px; }
+  .listo p { margin: 0; }
+  .listo .grande { font-size: 20px; font-weight: 700; margin: 4px 0; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--tarjeta); border-top: 1px solid #E4E0D6; padding: 8px 4px calc(10px + env(safe-area-inset-bottom)); }
+  nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  nav button { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--suave); font: 11px Inter, sans-serif; padding: 4px 0; }
+  nav button.sel { color: var(--verde); font-weight: 600; }
+  #aviso { position: fixed; left: 16px; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: var(--texto); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; z-index: 30; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Lista: para facturar / facturadas -->
+  <section id="vLista">
+    <header><h1>Facturar y entregar</h1><p class="sub" id="cuenta"></p></header>
+    <div class="pestanas">
+      <button id="tabFacturar" class="sel">Para facturar</button>
+      <button id="tabFacturadas">Facturadas</button>
+    </div>
+    <main>
+      <input class="buscar" id="buscar" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente">
+      <div id="lista" style="display:flex;flex-direction:column;gap:10px"></div>
+    </main>
+  </section>
+
+  <!-- Nota de un cliente -->
+  <section id="vNota" hidden>
+    <header><button class="volver" data-volver>‹ Volver</button><h1 id="notaCliente"></h1><p class="sub" id="notaSub"></p></header>
+    <main id="nota"></main>
+  </section>
+
+  <!-- Nota hecha: mandar, entregar, cobrar -->
+  <section id="vHecha" hidden>
+    <header><button class="volver" data-volver>‹ Volver</button><h1 id="hechaCliente"></h1><p class="sub" id="hechaSub"></p></header>
+    <main id="hecha"></main>
+  </section>
+</div>
+
+<nav aria-label="Pantallas">
+  <div class="in">
+    <button data-pronto="Hoy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hoy</button>
+    <button data-pronto="Pedidos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l1 2h3v15H5V6h3z"/><path d="M9 11h6M9 15h4"/></svg>Pedidos</button>
+    <button data-pronto="Compras"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h13v10H3zM16 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Compras</button>
+    <button class="sel" id="navEntregas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Entregas</button>
+    <button data-pronto="Plata"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>Plata</button>
+  </div>
+</nav>
+<div id="aviso" hidden role="status"></div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#F6F4EE'); tg.setBackgroundColor('#F6F4EE'); } catch (e) {} }
+const q = new URLSearchParams(location.search);
+const TOKEN = q.get('t') || '';
+const API = q.get('api') || '';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plata = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-AR');
+const cantTxt = n => String(Math.round(Number(n) * 100) / 100).replace('.', ',');
+const sinAcentos = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const num = s => { const t = String(s || '').replace(/\$/g, '').replace(/\s/g, ''); return Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')); };
+const vibrar = t => { try { tg && tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+function aviso(txt, ms = 3200) { const a = $('#aviso'); a.textContent = txt; a.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => { a.hidden = true; }, ms); }
+const cargando = txt => `<div class="vacio"><span class="espera"></span>${esc(txt)}</div>`;
+
+// ---------- Hablar con el bot (el mismo puente que la pantalla de facturas) ----------
+async function llamar(accion, extra) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: TOKEN, accion, ...extra }) });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(d.error || 'No pude conectarme.');
+  return d;
+}
+async function alBot(tipo, datos = {}, alEsperar) {
+  if (!TOKEN || !API) throw new Error('Abrí la app desde el bot, con /app.');
+  const { id } = await llamar('pedir', { tipo, datos });
+  const inicio = Date.now();
+  let avisado = false;
+  while (true) {
+    await new Promise(r => setTimeout(r, Date.now() - inicio < 4000 ? 600 : 1200));
+    const v = await llamar('ver', { id });
+    if (v.estado === 'listo') {
+      if (v.respuesta && v.respuesta.error) throw new Error(v.respuesta.error);
+      return v.respuesta || {};
+    }
+    if (!avisado && Date.now() - inicio > 9000) { avisado = true; alEsperar && alEsperar(); }
+    if (Date.now() - inicio > 60000) throw new Error('El bot no respondió. Fijate que esté prendido en el teléfono y probá de nuevo.');
+  }
+}
+
+// ---------- Navegación ----------
+let vista = 'lista';
+function mostrar(v) {
+  vista = v;
+  $('#vLista').hidden = v !== 'lista'; $('#vNota').hidden = v !== 'nota'; $('#vHecha').hidden = v !== 'hecha';
+  if (tg) { if (v === 'lista') tg.BackButton.hide(); else tg.BackButton.show(); }
+  window.scrollTo(0, 0);
+}
+function volver() { mostrar('lista'); cargarLista(); }
+document.addEventListener('click', e => { if (e.target.closest('[data-volver]')) volver(); });
+if (tg) tg.BackButton.onClick(volver);
+document.querySelectorAll('[data-pronto]').forEach(b => b.addEventListener('click', () =>
+  aviso(`${b.dataset.pronto}: todavía no está en la app. Por ahora seguís con el bot.`)));
+$('#navEntregas').addEventListener('click', volver);
+
+// ---------- Lista ----------
+let pestana = 'facturar', clientes = [], facturadas = [];
+$('#tabFacturar').addEventListener('click', () => { pestana = 'facturar'; cargarLista(); });
+$('#tabFacturadas').addEventListener('click', () => { pestana = 'facturadas'; cargarLista(); });
+$('#buscar').addEventListener('input', pintarLista);
+
+async function cargarLista() {
+  $('#tabFacturar').classList.toggle('sel', pestana === 'facturar');
+  $('#tabFacturadas').classList.toggle('sel', pestana === 'facturadas');
+  $('#cuenta').textContent = '';
+  $('#lista').innerHTML = cargando('Pidiéndole los datos al bot…');
+  const tarda = () => { $('#lista').innerHTML = cargando('El bot tarda en contestar… ¿está prendido?'); };
+  try {
+    if (pestana === 'facturar') clientes = (await alBot('clientes_factura', {}, tarda)).clientes || [];
+    else facturadas = (await alBot('facturas_hechas', {}, tarda)).facturas || [];
+    pintarLista();
+  } catch (e) { $('#lista').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+
+function pintarLista() {
+  const palabras = sinAcentos($('#buscar').value).split(/\s+/).filter(Boolean);
+  const pasa = nombre => palabras.every(p => sinAcentos(nombre).includes(p));
+  if (pestana === 'facturar') {
+    const lista = clientes.filter(c => pasa(c.nombre))
+      .sort((a, b) => (a.afuera > 0) - (b.afuera > 0) || b.total - a.total);
+    $('#cuenta').textContent = clientes.length ? `${clientes.length} ${clientes.length === 1 ? 'cliente' : 'clientes'} con algo para facturar` : '';
+    if (!lista.length) { $('#lista').innerHTML = `<div class="vacio">${clientes.length ? 'Ningún cliente con ese nombre.' : 'No hay nada para facturar.'}</div>`; return; }
+    $('#lista').innerHTML = lista.map(c => {
+      const chip = !c.productos ? '<span class="chip gris">Espera mercadería</span>'
+        : c.afuera ? `<span class="chip falta">Le ${c.afuera === 1 ? 'falta 1' : `faltan ${c.afuera}`}</span>`
+        : '<span class="chip ok">Completo</span>';
+      const det = [`${c.productos} ${c.productos === 1 ? 'producto' : 'productos'} para facturar`, c.productos ? plata(c.total) : ''].filter(Boolean).join(' · ');
+      const alerta = c.sinPrecio ? `<span class="det" style="color:var(--naranja-osc)">${c.sinPrecio} sin precio de venta</span>` : '';
+      return `<button class="card" data-cliente="${c.id}"><span class="fila1"><span class="nom">${esc(c.nombre)}</span>${chip}</span><span class="det">${esc(det)}</span>${alerta}</button>`;
+    }).join('');
+  } else {
+    const lista = facturadas.filter(f => pasa(f.cliente)).slice(0, 60);
+    $('#cuenta').textContent = 'Las últimas notas de venta';
+    if (!lista.length) { $('#lista').innerHTML = '<div class="vacio">No hay notas para mostrar.</div>'; return; }
+    $('#lista').innerHTML = lista.map(f => {
+      const fecha = new Date(f.fecha).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+      const chip = f.saldo > 0.5 ? `<span class="chip debe">Debe ${plata(f.saldo)}</span>` : '<span class="chip ok">Cobrada</span>';
+      return `<button class="card" data-nota="${f.id}"><span class="fila1"><span class="nom">${esc(f.cliente)}</span>${chip}</span><span class="det">N° ${String(f.id).padStart(4, '0')} · ${fecha} · ${plata(f.total)}</span></button>`;
+    }).join('');
+  }
+}
+$('#lista').addEventListener('click', e => {
+  const c = e.target.closest('[data-cliente]'); if (c) return abrirCliente(Number(c.dataset.cliente));
+  const n = e.target.closest('[data-nota]'); if (n) return abrirHecha(Number(n.dataset.nota));
+});
+
+// ---------- Nota de un cliente: lo que hay va, lo que no hay queda pendiente ----------
+let F = null;
+async function abrirCliente(id) {
+  mostrar('nota');
+  $('#notaCliente').textContent = (clientes.find(c => c.id === id) || {}).nombre || '';
+  $('#notaSub').textContent = '';
+  $('#nota').innerHTML = cargando('Armando la nota…');
+  try {
+    F = await alBot('prefactura', { clienteId: id });
+    F.lineas.forEach(l => { l.va = l.hay && !(l.precio <= 0 && !l.sinCargo && !l.cambio); l.cantNueva = l.cant; });
+    pintarNota();
+  } catch (e) { $('#nota').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+
+function pintarNota() {
+  $('#notaCliente').textContent = F.cliente.nombre;
+  const van = F.lineas.filter(l => l.va), quedan = F.lineas.filter(l => !l.va);
+  $('#notaSub').textContent = `${van.length} en la nota · ${quedan.length} quedan pendientes`;
+  let total = 0, ganancia = 0, conCosto = true;
+  for (const l of van) { const s = l.precio * l.cantNueva; total += s; if (l.costo > 0) ganancia += (l.precio - l.costo) * l.cantNueva; else conCosto = false; }
+  const fila = l => {
+    const i = F.lineas.indexOf(l);
+    if (l.va) return `<div class="ren"><div class="txt"><div class="p">${esc(l.producto)}</div><div class="m">${plata(l.precio)} c/u${l.especial ? ' · precio especial' : ''}${l.descuento ? ' · con bonificación' : ''}</div></div>` +
+      `<div class="paso"><button aria-label="Uno menos" data-menos="${i}">−</button><span>${cantTxt(l.cantNueva)}</span><button aria-label="Uno más" data-mas2="${i}">+</button></div>` +
+      `<button class="quitar" aria-label="Sacar de la nota: ${esc(l.producto)}" data-sacar="${i}">✕</button></div>`;
+    const motivo = l.precio <= 0 && !l.sinCargo ? 'sin precio de venta' : (l.motivo || 'no vino');
+    return `<div class="ren"><div class="txt"><div class="p">${cantTxt(l.cant)} ${esc(l.producto)}</div><div class="m">${esc(motivo)}</div></div>` +
+      (l.precio > 0 || l.sinCargo ? `<button class="mas" aria-label="Sumar a la nota: ${esc(l.producto)}" data-sumar="${i}">+</button>` : '') + '</div>';
+  };
+  $('#nota').innerHTML =
+    `<section class="caja hay"><h3>HAY · va en la nota (${van.length})</h3>${van.map(fila).join('') || '<div class="m" style="padding:8px 0;color:var(--suave)">Nada todavía.</div>'}</section>` +
+    (quedan.length ? `<section class="caja nohay"><h3>NO HAY · queda pendiente (${quedan.length})</h3>${quedan.map(fila).join('')}<div class="m" style="padding-top:6px;color:var(--suave)">Si lo tenés igual, tocá + y entra en la nota.</div></section>` : '') +
+    `<div class="total"><span>Total de la nota</span><b>${plata(total)}</b></div>` +
+    (van.length ? `<div class="gana">Te deja ${plata(ganancia)}${conCosto ? '' : ' (hay productos sin costo)'}</div>` : '') +
+    (F.reciente ? `<label class="caja" style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" id="sumarA" style="width:22px;height:22px;accent-color:var(--verde)"> Sumarlo a la nota N° ${String(F.reciente.id).padStart(4, '0')} (${plata(F.reciente.total)}, sin cobrar)</label>` : '') +
+    `<button class="btn verde" id="confirmar" ${van.length ? '' : 'disabled'}>Confirmar nota</button>`;
+}
+$('#nota').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const l = i => F.lineas[Number(i)];
+  if (b.dataset.menos !== undefined) { const x = l(b.dataset.menos); if (x.cantNueva > 1) x.cantNueva = Math.round((x.cantNueva - 1) * 100) / 100; else x.va = false; }
+  else if (b.dataset.mas2 !== undefined) { const x = l(b.dataset.mas2); x.cantNueva = Math.round((x.cantNueva + 1) * 100) / 100; }
+  else if (b.dataset.sacar !== undefined) l(b.dataset.sacar).va = false;
+  else if (b.dataset.sumar !== undefined) { const x = l(b.dataset.sumar); x.va = true; x.cantNueva = x.cant; }
+  else if (b.id === 'confirmar') return confirmar();
+  else return;
+  pintarNota();
+});
+
+async function confirmar() {
+  const van = F.lineas.filter(l => l.va);
+  if (!van.length) return;
+  const sumarA = $('#sumarA') && $('#sumarA').checked && F.reciente ? F.reciente.id : null;
+  const btn = $('#confirmar'); btn.disabled = true; btn.innerHTML = '<span class="espera"></span>Haciendo la nota…';
+  try {
+    const r = await alBot('facturar', { clienteId: F.cliente.id, sumarA, lineas: van.map(l => ({ id: l.id, cant: l.cantNueva, resto: 'espera' })) });
+    vibrar('success');
+    abrirHecha(r.notaId, { recien: true, total: r.total, cliente: F.cliente.nombre, sumada: r.sumada });
+  } catch (e) { vibrar('error'); aviso(e.message, 6000); btn.disabled = false; btn.textContent = 'Confirmar nota'; }
+}
+
+// ---------- Nota hecha: mandarla, entregar y cobrar ----------
+let H = null, forma = null;
+async function abrirHecha(id, extra = {}) {
+  mostrar('hecha');
+  $('#hechaCliente').textContent = extra.cliente || '';
+  $('#hechaSub').textContent = `Nota N° ${String(id).padStart(4, '0')}`;
+  $('#hecha').innerHTML = cargando('Buscando la nota…');
+  try {
+    const d = await alBot('factura_ver', { id });
+    H = { ...d, recien: !!extra.recien, sumada: !!extra.sumada, entregada: false };
+    forma = null;
+    pintarHecha();
+  } catch (e) { $('#hecha').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+
+function pintarHecha() {
+  const saldo = Math.max(0, H.total - H.pagado);
+  $('#hechaCliente').textContent = H.cliente;
+  const items = H.items.map(i => `<div class="ren"><div class="txt"><div class="p">${cantTxt(i.cantidad)} ${esc(i.descripcion)}</div></div><div class="s">${plata(i.subtotal)}</div></div>`).join('');
+  $('#hecha').innerHTML =
+    (H.recien ? `<section class="listo"><p>${H.sumada ? 'Sumado a la nota' : 'Nota hecha'}</p><p class="grande">${plata(H.total)}</p><p>Queda a cobrar hasta que marques cómo te pagó.</p></section>` : '') +
+    `<section class="caja"><h3 style="color:#3F473D">PRODUCTOS</h3>${items}<div class="total" style="padding-top:10px"><span>Total</span><b style="font-size:20px">${plata(H.total)}</b></div>` +
+    (H.pagado > 0.5 ? `<div class="gana" style="color:var(--suave)">Cobrado ${plata(H.pagado)} · debe ${plata(saldo)}</div>` : '') + '</section>' +
+    `<section class="caja"><h3 style="color:#3F473D">MANDÁRSELA AL CLIENTE</h3><div class="grilla g2" style="margin-top:6px">` +
+    `<button class="btn" data-enviar="pdf">PDF al chat</button><button class="btn" data-enviar="jpg">Foto al chat</button></div>` +
+    `<div class="m" style="font-size:12px;color:var(--suave);margin-top:6px">Te llega al chat del bot para reenviarla por WhatsApp. La factura de ARCA, por ahora desde el bot.</div></section>` +
+    `<section class="caja" style="display:flex;flex-direction:column;gap:10px"><h3 style="color:#3F473D;margin:0">ENTREGA Y COBRO</h3>` +
+    (H.entregada ? '<div class="chip ok" style="align-self:flex-start">Entregada</div>' : '<button class="btn negro" id="entregar">Marcar entregada</button>') +
+    (saldo > 0.5 ? `<div class="grilla g4">${['efectivo', 'transferencia', 'mercado pago', 'a cuenta'].map(f =>
+        `<button class="btn${forma === f ? ' sel' : ''}" data-forma="${f}">${{ efectivo: 'Efectivo', transferencia: 'Transfer.', 'mercado pago': 'M. Pago', 'a cuenta': 'A cuenta' }[f]}</button>`).join('')}</div>` +
+      (forma && forma !== 'a cuenta' ? `<label style="font-size:13px;color:var(--suave)">¿Cuánto te pagó?<input class="monto" id="monto" inputmode="decimal" value="${Math.round(saldo)}"></label><button class="btn verde" id="cobrar">Guardar el cobro</button>` : '') +
+      (forma === 'a cuenta' ? '<div class="m" style="font-size:13px;color:var(--suave)">Queda en su cuenta corriente. No hace falta guardar nada.</div>' : '')
+      : '<div class="chip ok" style="align-self:flex-start">Cobrada</div>') +
+    '</section>' +
+    '<button class="btn" data-volver>Volver a la lista</button>';
+}
+$('#hecha').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.enviar) {
+    b.disabled = true; const t = b.textContent; b.innerHTML = '<span class="espera"></span>Mandando…';
+    try { await alBot('factura_enviar', { id: H.id, formato: b.dataset.enviar }); aviso('Listo: te llegó al chat del bot.'); vibrar('success'); }
+    catch (err) { aviso(err.message, 6000); }
+    b.disabled = false; b.textContent = t;
+  } else if (b.id === 'entregar') {
+    b.disabled = true; b.innerHTML = '<span class="espera"></span>Marcando…';
+    try { const r = await alBot('entregar_factura', { id: H.id }); H.entregada = true; vibrar('success');
+      aviso(r.productos ? `Entregada (${r.productos} ${r.productos === 1 ? 'producto' : 'productos'}).` : 'Ya figuraba entregada.'); pintarHecha(); }
+    catch (err) { aviso(err.message, 6000); b.disabled = false; b.textContent = 'Marcar entregada'; }
+  } else if (b.dataset.forma) { forma = b.dataset.forma; pintarHecha(); if ($('#monto')) $('#monto').focus(); }
+  else if (b.id === 'cobrar') {
+    const monto = num($('#monto').value);
+    if (!(monto > 0)) return aviso('Escribí cuánto te pagó.');
+    b.disabled = true; b.innerHTML = '<span class="espera"></span>Guardando…';
+    try {
+      const r = await alBot('cobrar_factura', { id: H.id, forma, monto });
+      vibrar('success');
+      aviso(r.saldoCliente > 0.5 ? `Cobro guardado. Todavía te debe ${plata(r.saldoCliente)}.` : 'Cobro guardado. Quedó al día.', 5000);
+      H.pagado += monto; forma = null; pintarHecha();
+    } catch (err) { aviso(err.message, 6000); b.disabled = false; b.textContent = 'Guardar el cobro'; }
+  }
+});
+
+cargarLista();
+</script>
+</body>
+</html>
