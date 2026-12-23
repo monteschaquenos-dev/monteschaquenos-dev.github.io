@@ -43,6 +43,23 @@
   .nuevo .botones .btn { height: 44px; }
   .nuevo .ant { background: var(--naranja-claro); border-radius: 10px; padding: 8px 10px; font-size: 13px; color: var(--naranja-osc); }
   .buscar { width: 100%; height: 46px; border-radius: 14px; border: 1px solid var(--borde); padding: 0 14px; font: 16px Figtree, sans-serif; background: var(--tarjeta); color: var(--texto); }
+  #mic { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); width: 62px; height: 62px; border-radius: 50%; border: none; background: var(--verde); color: #fff; box-shadow: 0 4px 14px rgba(90,36,16,.35); z-index: 20; display: flex; align-items: center; justify-content: center; }
+  #vHablar main { padding-bottom: 190px; }
+  .burb { max-width: 86%; padding: 10px 12px; border-radius: 16px; font-size: 15px; white-space: pre-wrap; word-wrap: break-word; box-shadow: var(--sombra); }
+  .burb.yo { align-self: flex-end; background: #FBE7CC; color: #2E1F16; border-bottom-right-radius: 4px; }
+  .burb.bot { align-self: flex-start; background: var(--tarjeta); border-bottom-left-radius: 4px; }
+  .burb .bts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .burb .bts > div { display: flex; gap: 6px; }
+  .burb .bts button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); font: 600 14px Figtree, sans-serif; color: var(--verde); padding: 6px 8px; }
+  .burb .bts button:disabled { opacity: .45; }
+  .hablarPie { position: fixed; left: 0; right: 0; bottom: 0; background: var(--fondo); border-top: 1px solid var(--borde); padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 15; }
+  .hablarPie .fila { display: flex; gap: 8px; width: 100%; max-width: 520px; }
+  .hablarPie input { flex: 1; height: 44px; border-radius: 12px; border: 1px solid var(--borde); padding: 0 12px; font: 15px Figtree, sans-serif; background: var(--tarjeta); color: var(--texto); }
+  .hablarPie .env { width: 64px; height: 44px; border-radius: 12px; border: none; background: var(--bosque); color: #fff; font: 600 14px Figtree, sans-serif; }
+  #grabar { width: 84px; height: 84px; border-radius: 50%; border: none; background: var(--verde); color: #fff; box-shadow: 0 4px 14px rgba(90,36,16,.35); display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #grabar.on { background: #C0392B; animation: latido 1s infinite; }
+  @keyframes latido { 50% { transform: scale(1.08); } }
+  .hablarPie .ayuda { font-size: 13px; color: var(--suave); text-align: center; }
   .menu button.grande small { display: block; font-size: 13px; font-weight: 500; color: #F6D9C2; }
   .menu svg { flex: none; }
   .plan { background: var(--tarjeta); border-radius: 18px; padding: 14px 16px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 6px; }
@@ -196,6 +213,17 @@
   </section>
 </div>
 
+<!-- Hablarle al bot (igual que un audio en el chat) -->
+  <section id="vHablar" hidden>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Hablarle al bot</h1><p class="sub">Como un audio en el chat: gastos, pedidos, pagos, preguntas.</p></header>
+    <main id="charla"></main>
+    <div class="hablarPie">
+      <button id="grabar" aria-label="Grabar"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+      <div class="ayuda" id="grabarAyuda">Mantené apretado y hablá. Soltá para mandar.</div>
+      <div class="fila"><input id="escribir" placeholder="O escribilo acá…" enterkeyhint="send"><button class="env" id="enviarTxt">Enviar</button></div>
+    </div>
+  </section>
+<button id="mic" aria-label="Hablarle al bot"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
 <div id="aviso" hidden role="status"></div>
 
 <script>
@@ -222,7 +250,7 @@ async function llamar(accion, extra) {
   if (!r.ok) throw new Error(d.error || 'No pude conectarme.');
   return d;
 }
-async function alBot(tipo, datos = {}, alEsperar) {
+async function alBot(tipo, datos = {}, alEsperar, tope = 60000) {
   if (!TOKEN || !API) throw new Error('Abrí la app desde el bot, con /app.');
   const { id } = await llamar('pedir', { tipo, datos });
   const inicio = Date.now();
@@ -235,22 +263,26 @@ async function alBot(tipo, datos = {}, alEsperar) {
       return v.respuesta || {};
     }
     if (!avisado && Date.now() - inicio > 9000) { avisado = true; alEsperar && alEsperar(); }
-    if (Date.now() - inicio > 60000) throw new Error('El bot no respondió. Fijate que esté prendido en el teléfono y probá de nuevo.');
+    if (Date.now() - inicio > tope) throw new Error('El bot no respondió. Fijate que esté prendido en el teléfono y probá de nuevo.');
   }
 }
 
 // ---------- Navegación ----------
-let vista = 'inicio';
-const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo'];
+let vista = 'inicio', vistaAntes = 'inicio';
+const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar'];
 function mostrar(v) {
+  if (vista !== v && v === 'hablar') vistaAntes = vista;
   vista = v;
   for (const x of VISTAS) $('#v' + x).hidden = x.toLowerCase() !== v;
+  $('#mic').hidden = v === 'hablar' || v === 'nota';
   if (tg) { if (v === 'inicio') tg.BackButton.hide(); else tg.BackButton.show(); }
   window.scrollTo(0, 0);
 }
 function volver() {
   if (vista === 'nota' || vista === 'hecha') { mostrar('lista'); cargarLista(); }
   else if (vista === 'nuevo') { mostrar('pedidos'); cargarPedidos(); }
+  else if (vista === 'hablar') { const a = vistaAntes; if (a === 'pedidos') { mostrar('pedidos'); cargarPedidos(); } else if (a === 'plata') { mostrar('plata'); cargarPlata(); }
+    else if (a === 'compras') { mostrar('compras'); cargarCompras(); } else if (a === 'lista') { mostrar('lista'); cargarLista(); } else irInicio(); }
   else irInicio();
 }
 function irInicio() { mostrar('inicio'); cargarInicio(); }
@@ -582,6 +614,106 @@ $('#cliNuevo').addEventListener('click', async e => {
   b.disabled = false;
 });
 
+// ---------- Hablarle al bot (bot/app-hablar.js): igual que mandar un audio en el chat ----------
+let charla = [];
+function pintarCharla() {
+  $('#charla').innerHTML = charla.length ? charla.map((m, i) => {
+    if (m.yo) return `<div class="burb yo">${m.audio ? '🎤 ' : ''}${esc(m.texto)}</div>`;
+    if (m.espera) return `<div class="burb bot"><span class="espera"></span>${esc(m.texto)}</div>`;
+    const bts = (m.botones || []).length ? `<div class="bts">${m.botones.map((f, j) => `<div>${f.map((b, k) => `<button data-bt="${i}:${j}:${k}" ${m.usado ? 'disabled' : ''}>${esc(b.texto)}</button>`).join('')}</div>`).join('')}</div>` : '';
+    return `<div class="burb bot">${esc(m.texto || '')}${bts}</div>`;
+  }).join('') : '<div class="vacio">Decí lo mismo que le dirías al bot por audio. Por ejemplo: "gasté 50 mil de combustible", "pedido para Carmela 3 maples" o "le pagué 100 mil a Morrens".</div>';
+  setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
+}
+function sumarRespuesta(r) {
+  for (const m of r.mensajes || []) {
+    if (m.aviso) { aviso(m.texto); continue; }
+    const ya = charla.find(x => !x.yo && x.id === m.id);
+    if (ya) Object.assign(ya, { texto: m.texto || ya.texto, botones: m.botones, usado: false });
+    else charla.push({ id: m.id, texto: m.texto, botones: m.botones || [] });
+  }
+  if (!(r.mensajes || []).some(m => !m.aviso)) charla.push({ texto: '(El bot no contestó nada.)', botones: [] });
+}
+async function decirAlBot(datos, comoYo) {
+  if (comoYo) charla.push({ yo: true, texto: comoYo });
+  const espera = { espera: true, texto: datos.audio ? 'Escuchando…' : 'Pensando…' };
+  charla.push(espera); pintarCharla();
+  try {
+    const r = await alBot('app_hablar', datos, () => { espera.texto = 'El bot está tardando…'; pintarCharla(); }, 120000);
+    charla.splice(charla.indexOf(espera), 1);
+    if (r.escuche) charla.push({ yo: true, audio: true, texto: r.escuche });
+    sumarRespuesta(r);
+  } catch (e) { charla.splice(charla.indexOf(espera), 1); charla.push({ texto: '⚠️ ' + e.message, botones: [] }); }
+  pintarCharla();
+}
+$('#charla').addEventListener('click', async e => {
+  const b = e.target.closest('[data-bt]'); if (!b) return;
+  const [i, j, k] = b.dataset.bt.split(':').map(Number);
+  const m = charla[i], bt = m.botones[j][k];
+  if (bt.url && !bt.data) { if (tg && tg.openLink) tg.openLink(bt.url); else window.open(bt.url, '_blank'); return; }
+  m.usado = true; const espera = { espera: true, texto: bt.texto };
+  charla.push(espera); pintarCharla();
+  try { const r = await alBot('app_boton', { data: bt.data, mensajeId: m.id, texto: m.texto }, null, 120000); charla.splice(charla.indexOf(espera), 1); sumarRespuesta(r); vibrar('success'); }
+  catch (err) { charla.splice(charla.indexOf(espera), 1); m.usado = false; charla.push({ texto: '⚠️ ' + err.message, botones: [] }); }
+  pintarCharla();
+});
+function abrirHablar() { mostrar('hablar'); pintarCharla(); }
+$('#mic').addEventListener('click', abrirHablar);
+document.addEventListener('click', e => { if (e.target.closest('[data-hablar]')) abrirHablar(); });
+function mandarEscrito() { const t = $('#escribir').value.trim(); if (!t) return; $('#escribir').value = ''; decirAlBot({ texto: t }, t); }
+$('#enviarTxt').addEventListener('click', mandarEscrito);
+$('#escribir').addEventListener('keydown', e => { if (e.key === 'Enter') mandarEscrito(); });
+
+// Grabar: mantener apretado y soltar (como en Telegram), o tocar una vez para empezar y otra para mandar
+let grab = null;
+const tipoAudio = () => { if (!window.MediaRecorder) return ''; for (const t of ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm']) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) return t; return ''; };
+async function empezarGrabar() {
+  if (grab) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { aviso('Este teléfono no deja grabar desde la app. Escribilo abajo o mandá el audio en el chat del bot.', 6000); return; }
+  grab = { partes: [], inicio: Date.now(), soltar: false };
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (!grab) { stream.getTracks().forEach(t => t.stop()); return; }
+    const tipo = tipoAudio();
+    const rec = new MediaRecorder(stream, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
+    Object.assign(grab, { stream, rec });
+    rec.ondataavailable = ev => { if (ev.data && ev.data.size) grab && grab.partes.push(ev.data); };
+    rec.start();
+    grab.tope = setTimeout(terminarGrabar, 90000);
+    $('#grabar').classList.add('on'); $('#grabarAyuda').textContent = 'Grabando… soltá (o tocá de nuevo) para mandar.'; vibrar('success');
+    if (grab.soltar) terminarGrabar();
+  } catch (e) {
+    grab = null;
+    aviso('No tengo permiso para el micrófono. Aceptá el permiso, o escribilo abajo.', 6000);
+  }
+}
+function terminarGrabar() {
+  const g = grab; if (!g) return;
+  if (!g.rec) { g.soltar = true; return; }
+  grab = null; clearTimeout(g.tope);
+  $('#grabar').classList.remove('on'); $('#grabarAyuda').textContent = 'Mantené apretado y hablá. Soltá para mandar.';
+  g.rec.onstop = () => {
+    g.stream.getTracks().forEach(t => t.stop());
+    const tipo = (g.rec.mimeType || tipoAudio() || 'audio/webm');
+    const blob = new Blob(g.partes, { type: tipo });
+    if (Date.now() - g.inicio < 700 || blob.size < 1500) { aviso('Muy corto. Mantené apretado mientras hablás.'); return; }
+    const lector = new FileReader();
+    lector.onload = () => decirAlBot({ audio: String(lector.result).split(',')[1], tipo });
+    lector.readAsDataURL(blob);
+  };
+  g.rec.stop();
+}
+let apretado = 0;
+$('#grabar').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (grab && grab.rec) { terminarGrabar(); apretado = 0; return; } // modo tocar-tocar: el segundo toque manda
+  apretado = Date.now(); empezarGrabar();
+});
+const soltar = () => { if (!apretado) return; const largo = Date.now() - apretado; apretado = 0; if (largo > 600) terminarGrabar(); };
+$('#grabar').addEventListener('pointerup', soltar);
+$('#grabar').addEventListener('pointercancel', soltar);
+$('#grabar').addEventListener('contextmenu', e => e.preventDefault());
+
 // ---------- Compras ----------
 async function cargarCompras() {
   $('#compras').innerHTML = cargando('Pidiéndole las compras al bot…');
@@ -620,7 +752,7 @@ function pintarPlata() {
     `<section class="grupo"><div class="cab">QUIÉN ME DEBE</div>${P.clientes.slice(0, 12).map(c => `<div class="monto2"><span>${esc(c.cliente)}</span><b>${plata(c.saldo)}</b></div>`).join('') || '<div class="monto2"><span>Nadie te debe.</span></div>'}</section>` +
     `<section class="grupo"><div class="cab">A QUIÉN LE DEBO</div>${P.proveedores.map(pago).join('') || '<div class="monto2"><span>No le debés a nadie.</span></div>'}</section>` +
     `<section class="grupo"><div class="cab">GASTOS DEL MES · NEGOCIO ${plata(P.gastos.negocio)} · CASA ${plata(P.gastos.personal)}</div>` +
-    `<div class="it" style="gap:8px"><span class="nom">Cargar un gasto</span><input class="campo" id="gMonto" inputmode="decimal" placeholder="Monto"><input class="campo" id="gDesc" placeholder="Qué fue (opcional)">` +
+    `<div class="it" style="gap:8px"><span class="fila1"><span class="nom">Cargar un gasto</span><button class="mini" data-hablar style="background:var(--verde);color:#fff;border:none">🎤 Decirlo</button></span><input class="campo" id="gMonto" inputmode="decimal" placeholder="Monto"><input class="campo" id="gDesc" placeholder="Qué fue (opcional)">` +
     `<span class="det">Negocio</span><div class="subs">${subs.laboral.map(x => `<button class="${gastoSub === x ? 'sel' : ''}" data-sub="${esc(x)}">${esc(x)}</button>`).join('')}</div>` +
     `<span class="det">Casa</span><div class="subs">${subs.personal.map(x => `<button class="${gastoSub === x ? 'sel' : ''}" data-sub="${esc(x)}">${esc(x)}</button>`).join('')}</div>` +
     `<button class="btn verde" id="gGuardar">Guardar gasto</button></div>` +
