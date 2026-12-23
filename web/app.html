@@ -32,6 +32,17 @@
   .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .menu button { background: var(--tarjeta); border: none; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; box-shadow: var(--sombra); font: 600 16px Figtree, sans-serif; color: var(--texto); text-align: left; }
   .menu button.grande { grid-column: span 2; background: var(--verde); color: #fff; flex-direction: row; align-items: center; gap: 14px; padding: 16px; }
+  .menu button { position: relative; }
+  .menu .badge { position: absolute; top: 10px; right: 10px; background: var(--verde); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
+  .nuevo { background: var(--tarjeta); border-radius: 18px; box-shadow: var(--sombra); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; border: 2px solid var(--madera, #C98B4B); }
+  .nuevo .cab2 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .nuevo .cab2 b { font-size: 16px; }
+  .nuevo .cab2 span { font-size: 12px; color: var(--suave); white-space: nowrap; }
+  .nuevo .tot { display: flex; justify-content: space-between; font-weight: 700; padding-top: 6px; }
+  .nuevo .botones { display: flex; gap: 8px; margin-top: 4px; }
+  .nuevo .botones .btn { height: 44px; }
+  .nuevo .ant { background: var(--naranja-claro); border-radius: 10px; padding: 8px 10px; font-size: 13px; color: var(--naranja-osc); }
+  .buscar { width: 100%; height: 46px; border-radius: 14px; border: 1px solid var(--borde); padding: 0 14px; font: 16px Figtree, sans-serif; background: var(--tarjeta); color: var(--texto); }
   .menu button.grande small { display: block; font-size: 13px; font-weight: 500; color: #F6D9C2; }
   .menu svg { flex: none; }
   .plan { background: var(--tarjeta); border-radius: 18px; padding: 14px 16px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 6px; }
@@ -124,7 +135,7 @@
       <div id="plan" class="plan"><span class="t">PLAN DEL DÍA</span><span class="d"><span class="espera"></span>Pidiéndole el plan al bot…</span></div>
       <div class="menu">
         <button class="grande" data-ir="lista"><svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 6h24v32l-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#FFFFFF"/><rect x="15" y="14" width="14" height="3" rx="1.5" fill="#C98B4B"/><rect x="15" y="21" width="10" height="3" rx="1.5" fill="#C98B4B"/></svg><span>Facturar y entregar<small id="menuFacturar">&nbsp;</small></span></button>
-        <button data-ir="pedidos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="6" width="24" height="30" rx="3" fill="#F2C47A"/><rect x="13" y="3" width="14" height="7" rx="2" fill="#C98B4B"/><rect x="13" y="16" width="14" height="3" rx="1.5" fill="#9B2F17"/><rect x="13" y="23" width="10" height="3" rx="1.5" fill="#9B2F17"/></svg>Pedidos</button>
+        <button data-ir="pedidos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="6" width="24" height="30" rx="3" fill="#F2C47A"/><rect x="13" y="3" width="14" height="7" rx="2" fill="#C98B4B"/><rect x="13" y="16" width="14" height="3" rx="1.5" fill="#9B2F17"/><rect x="13" y="23" width="10" height="3" rx="1.5" fill="#9B2F17"/></svg>Pedidos<span class="badge" id="menuConfirmar" hidden></span></button>
         <button data-ir="compras"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="12" width="22" height="16" rx="2" fill="#F2C47A"/><path d="M25 16h7l5 6v6H25z" fill="#C98B4B"/><circle cx="11" cy="30" r="4" fill="#2E1F16"/><circle cx="30" cy="30" r="4" fill="#2E1F16"/></svg>Compras</button>
         <button data-ir="plata"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="10" width="32" height="20" rx="4" fill="#F2C47A"/><circle cx="20" cy="20" r="5" fill="#9B2F17"/><circle cx="9" cy="20" r="2" fill="#C98B4B"/><circle cx="31" cy="20" r="2" fill="#C98B4B"/></svg>Plata</button>
         <button data-ir="facturadas"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="3" fill="#F2C47A"/><path d="M14 20l4 4 8-9" stroke="#9B2F17" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Notas hechas</button>
@@ -135,8 +146,16 @@
   <!-- Pedidos -->
   <section id="vPedidos" hidden>
     <header><button class="volver" data-inicio>‹ Inicio</button><h1>Pedidos</h1><p class="sub" id="pedSub"></p></header>
+    <div style="padding:0 16px 8px"><button class="btn verde" id="nuevoPedido">+ Nuevo pedido</button></div>
+    <div id="nuevos" style="padding:0 16px;display:flex;flex-direction:column;gap:12px"></div>
     <div class="pestanas" id="zonas"></div>
     <main id="pedidos"></main>
+  </section>
+
+  <!-- Nuevo pedido: elegir cliente y abrir su lista -->
+  <section id="vNuevo" hidden>
+    <header><button class="volver" data-ir="pedidos">‹ Pedidos</button><h1>Nuevo pedido</h1><p class="sub">Elegí el cliente: se abre su lista y le armás el pedido como si fuera él.</p></header>
+    <main><input class="buscar" id="buscarCli" type="search" placeholder="Buscar cliente…" autocomplete="off"><section class="grupo" id="cliNuevo"></section></main>
   </section>
 
   <!-- Compras -->
@@ -222,7 +241,7 @@ async function alBot(tipo, datos = {}, alEsperar) {
 
 // ---------- Navegación ----------
 let vista = 'inicio';
-const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata'];
+const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo'];
 function mostrar(v) {
   vista = v;
   for (const x of VISTAS) $('#v' + x).hidden = x.toLowerCase() !== v;
@@ -231,6 +250,7 @@ function mostrar(v) {
 }
 function volver() {
   if (vista === 'nota' || vista === 'hecha') { mostrar('lista'); cargarLista(); }
+  else if (vista === 'nuevo') { mostrar('pedidos'); cargarPedidos(); }
   else irInicio();
 }
 function irInicio() { mostrar('inicio'); cargarInicio(); }
@@ -431,6 +451,7 @@ async function cargarInicio() {
       `<div class="chips"><span class="chip ok">${r.listos} ${r.listos === 1 ? 'listo' : 'listos'} para entregar</span>` +
       (r.esperan ? `<span class="chip gris">${r.esperan} esperan mercadería</span>` : '') +
       (r.enLaCalle > 0.5 ? `<span class="chip falta">${plata(r.enLaCalle)} en la calle</span>` : '') + '</div>';
+    const mc = $('#menuConfirmar'); mc.hidden = !r.paraConfirmar; mc.textContent = `${r.paraConfirmar} nuevo${r.paraConfirmar === 1 ? '' : 's'}`;
     $('#menuFacturar').textContent = r.paraFacturar ? `${r.paraFacturar} ${r.paraFacturar === 1 ? 'cliente' : 'clientes'} con algo para facturar` : 'Nada para facturar';
   } catch (e) { $('#plan').innerHTML = `<span class="t">PLAN DEL DÍA</span><span class="d">${esc(e.message)}</span>`; }
 }
@@ -439,6 +460,7 @@ async function cargarInicio() {
 let pedidos = [], zona = null;
 async function cargarPedidos() {
   $('#pedidos').innerHTML = cargando('Pidiéndole los pedidos al bot…'); $('#zonas').innerHTML = ''; $('#pedSub').textContent = '';
+  cargarNuevos();
   try { pedidos = (await alBot('app_pedidos')).clientes || []; pintarPedidos(); }
   catch (e) { $('#pedidos').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
 }
@@ -476,6 +498,88 @@ $('#pedidos').addEventListener('click', async e => {
   }
   const b = e.target.closest('[data-cliente]');
   if (b) { const p = pedidos.find(x => String(x.id) === b.dataset.cliente); clientes = clientes.length ? clientes : [{ id: Number(b.dataset.cliente), nombre: p ? p.cliente : '' }]; abrirCliente(Number(b.dataset.cliente)); }
+});
+
+// ---------- Pedidos que mandaron los clientes desde su lista: para confirmar ----------
+let nuevos = [];
+async function cargarNuevos() {
+  $('#nuevos').innerHTML = '';
+  try { nuevos = (await alBot('app_pedidos_web')).pedidos || []; nuevos.forEach(n => n.items.forEach(i => { i.va = !!i.producto; i.cantNueva = i.cant; })); pintarNuevos(); }
+  catch (e) { $('#nuevos').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function pintarNuevos() {
+  if (!nuevos.length) { $('#nuevos').innerHTML = ''; return; }
+  const cuando = f => { const d = new Date(f); return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); };
+  $('#nuevos').innerHTML = `<div class="det" style="font-size:12px;font-weight:600;color:var(--suave);letter-spacing:.04em">PEDIDOS NUEVOS PARA CONFIRMAR (${nuevos.length})</div>` + nuevos.map((n, k) => {
+    let total = 0;
+    const filas = n.items.map((i, j) => {
+      if (!i.producto) return `<div class="ren"><div class="txt"><div class="p">${cantTxt(i.cant)} × código ${esc(i.cod)}</div><div class="m" style="color:var(--rojo)">No lo encuentro en la lista: no se carga</div></div></div>`;
+      if (!i.va) return `<div class="ren"><div class="txt"><div class="p" style="text-decoration:line-through;color:var(--suave)">${cantTxt(i.cant)} ${esc(i.producto)}</div><div class="m">sacado</div></div><button class="mas" aria-label="Volver a poner ${esc(i.producto)}" data-npon="${k}:${j}">+</button></div>`;
+      total += i.precio * i.cantNueva;
+      return `<div class="ren"><div class="txt"><div class="p">${esc(i.producto)}</div><div class="m">${plata(i.precio)} c/u${i.cantNueva !== i.cant ? ` · pidió ${cantTxt(i.cant)}` : ''}</div></div>` +
+        `<div class="paso"><button aria-label="Uno menos" data-nmenos="${k}:${j}">−</button><span>${cantTxt(i.cantNueva)}</span><button aria-label="Uno más" data-nmas="${k}:${j}">+</button></div>` +
+        `<button class="quitar" aria-label="Sacar ${esc(i.producto)}" data-nsacar="${k}:${j}">✕</button></div>`;
+    }).join('');
+    const hay = n.items.some(i => i.va);
+    const ant = n.anterior.length ? `<div class="ant">Pide <b>anular</b> lo que tenía pendiente y que este lo reemplace: ${esc(n.anterior.map(a => cantTxt(a.cant) + ' ' + a.producto).join(' · '))}</div>` : '';
+    const botones = n.anterior.length
+      ? `<button class="btn verde" data-nok="${k}:anular" ${hay ? '' : 'disabled'}>Anular lo anterior y cargar</button></div><div class="botones"><button class="btn" data-nok="${k}:sumar" ${hay ? '' : 'disabled'}>Sumarlo a lo anterior</button><button class="btn" style="color:var(--rojo)" data-nno="${k}">Descartar</button>`
+      : `<button class="btn verde" data-nok="${k}:sumar" ${hay ? '' : 'disabled'}>Confirmar y cargar</button><button class="btn" style="color:var(--rojo);flex:0 0 36%" data-nno="${k}">Descartar</button>`;
+    return `<div class="nuevo"><div class="cab2"><b>${esc(n.cliente)}</b><span>${cuando(n.cuando)}</span></div>` +
+      `<div class="det" style="font-size:13px;color:var(--suave)">${n.porVos ? 'Lo armaste vos en su lista' : 'Lo armó en su lista' + (n.contacto ? ` (${esc(n.contacto)})` : '')}${n.particular ? ' · particular: el precio lleva el recargo' : ''}</div>` +
+      ant + `<div>${filas}</div><div class="tot"><span>Total</span><span>${plata(total)}</span></div><div class="botones">${botones}</div></div>`;
+  }).join('');
+}
+$('#nuevos').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const par = v => v.split(':');
+  const it = v => { const [k, j] = par(v); return nuevos[Number(k)].items[Number(j)]; };
+  if (b.dataset.nmenos) { const i = it(b.dataset.nmenos); if (i.cantNueva > 1) i.cantNueva = Math.round((i.cantNueva - 1) * 100) / 100; else i.va = false; return pintarNuevos(); }
+  if (b.dataset.nmas) { const i = it(b.dataset.nmas); i.cantNueva = Math.round((i.cantNueva + 1) * 100) / 100; return pintarNuevos(); }
+  if (b.dataset.nsacar) { it(b.dataset.nsacar).va = false; return pintarNuevos(); }
+  if (b.dataset.npon) { const i = it(b.dataset.npon); i.va = true; if (!(i.cantNueva > 0)) i.cantNueva = i.cant; return pintarNuevos(); }
+  if (b.dataset.nno !== undefined) {
+    const n = nuevos[Number(b.dataset.nno)];
+    if (!confirm(`¿Descartar el pedido de ${n.cliente}? No se carga.`)) return;
+    b.disabled = true;
+    try { await alBot('app_descartar_pedido_web', { id: n.id }); aviso('Descartado.'); cargarNuevos(); }
+    catch (err) { aviso(err.message, 6000); b.disabled = false; }
+    return;
+  }
+  if (b.dataset.nok) {
+    const [k, modo] = par(b.dataset.nok); const n = nuevos[Number(k)];
+    const items = n.items.filter(i => i.va && i.producto).map(i => ({ cod: i.cod, cant: i.cantNueva }));
+    document.querySelectorAll('#nuevos button').forEach(x => { x.disabled = true; });
+    b.textContent = 'Cargando…';
+    try {
+      const r = await alBot('app_confirmar_pedido_web', { id: n.id, items, modo }, () => { b.textContent = 'El bot está tardando…'; });
+      vibrar('success'); aviso(r.texto || 'Pedido cargado.', 7000); cargarPedidos();
+    } catch (err) { aviso(err.message, 7000); pintarNuevos(); }
+  }
+});
+
+// ---------- Nuevo pedido: elegir cliente y abrir su lista ----------
+let todosCli = [];
+$('#nuevoPedido').addEventListener('click', async () => {
+  mostrar('nuevo'); $('#buscarCli').value = ''; $('#cliNuevo').innerHTML = cargando('Pidiéndole los clientes al bot…');
+  try { todosCli = (await alBot('app_clientes')).clientes || []; pintarCli(); } catch (e) { $('#cliNuevo').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+});
+function pintarCli() {
+  const t = sinAcentos($('#buscarCli').value.trim());
+  const l = todosCli.filter(c => !t || sinAcentos(c.nombre).includes(t)).slice(0, 60);
+  $('#cliNuevo').innerHTML = l.length ? l.map(c => `<button class="it" data-lista="${c.id}"><span class="nom">${esc(c.nombre)}</span>${c.zona ? `<span class="det">${esc(c.zona)}</span>` : ''}</button>`).join('')
+    : '<div class="it"><span class="det">No encontré ese cliente. Si es nuevo, dalo de alta desde el bot.</span></div>';
+}
+$('#buscarCli').addEventListener('input', pintarCli);
+$('#cliNuevo').addEventListener('click', async e => {
+  const b = e.target.closest('[data-lista]'); if (!b) return;
+  b.disabled = true; aviso('Abriendo su lista…');
+  try {
+    const { url } = await alBot('app_url_lista', { clienteId: Number(b.dataset.lista) });
+    if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank');
+    aviso('Cuando mandes el pedido desde su lista, vuelve acá para confirmarlo.', 7000);
+  } catch (err) { aviso(err.message, 6000); }
+  b.disabled = false;
 });
 
 // ---------- Compras ----------
