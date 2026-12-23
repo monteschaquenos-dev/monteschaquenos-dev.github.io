@@ -29,6 +29,34 @@
   .portada img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; position: relative; z-index: 1; margin-bottom: -8px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
   .repisa { align-self: stretch; margin: 0 -18px; height: 24px; background: var(--madera); box-shadow: inset 0 -9px 0 rgba(0,0,0,.22); }
   .titulo { padding: 14px 18px 8px; }
+  .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .menu button { background: var(--tarjeta); border: none; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; box-shadow: var(--sombra); font: 600 16px Figtree, sans-serif; color: var(--texto); text-align: left; }
+  .menu button.grande { grid-column: span 2; background: var(--verde); color: #fff; flex-direction: row; align-items: center; gap: 14px; padding: 16px; }
+  .menu button.grande small { display: block; font-size: 13px; font-weight: 500; color: #F6D9C2; }
+  .menu svg { flex: none; }
+  .plan { background: var(--tarjeta); border-radius: 18px; padding: 14px 16px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 6px; }
+  .plan .t { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--suave); }
+  .plan .g { font-size: 18px; font-weight: 700; }
+  .plan .d { font-size: 14px; color: var(--suave); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .grupo { background: var(--tarjeta); border-radius: 18px; box-shadow: var(--sombra); overflow: hidden; }
+  .grupo > .cab { background: #FBF5EC; padding: 8px 16px; font-size: 12px; font-weight: 600; color: var(--suave); letter-spacing: .04em; }
+  .grupo .it { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-bottom: 1px solid var(--linea); background: none; border-left: none; border-right: none; border-top: none; width: 100%; text-align: left; font: inherit; color: inherit; }
+  .grupo .it:last-child { border-bottom: none; }
+  .grupo .fila1 { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .grupo .nom { font-size: 16px; font-weight: 600; }
+  .grupo .det { font-size: 13px; color: var(--suave); }
+  .monto2 { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--linea); font-size: 14px; gap: 8px; }
+  .monto2:last-child { border-bottom: none; }
+  .mini { height: 36px; padding: 0 14px; border-radius: 14px; border: none; background: var(--verde); color: #fff; font: 600 13px Figtree, sans-serif; }
+  .dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .num { background: var(--tarjeta); border-radius: 18px; padding: 14px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 4px; }
+  .num .t { font-size: 12px; font-weight: 600; color: var(--suave); letter-spacing: .04em; }
+  .num b { font-size: 21px; }
+  .subs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .subs button { padding: 7px 10px; border-radius: 999px; border: 1px solid var(--borde); background: var(--tarjeta); font: 13px Figtree, sans-serif; color: var(--texto); }
+  .subs button.sel { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .campo { width: 100%; height: 46px; border-radius: 10px; border: 1px solid var(--borde); padding: 0 12px; font: 16px Figtree, sans-serif; color: var(--texto); background: var(--tarjeta); }
   .titulo h1 { margin: 0; font-size: 24px; font-weight: 700; }
   .titulo .sub { margin: 2px 0 0; font-size: 13px; color: var(--suave); }
   .volver { background: none; border: none; padding: 4px 0; font: 500 14px Figtree, sans-serif; color: var(--bosque-tenue); }
@@ -89,9 +117,43 @@
 <body>
 <div class="app">
   <!-- Lista: para facturar / facturadas -->
-  <section id="vLista">
+  <!-- Inicio -->
+  <section id="vInicio">
     <header class="portada"><img src="../assets/logo.jpg" alt="Montes Chaqueños"><div class="repisa"></div></header>
-    <div class="titulo"><h1>Facturar y entregar</h1><p class="sub" id="cuenta"></p></div>
+    <main style="padding-top:14px">
+      <div id="plan" class="plan"><span class="t">PLAN DEL DÍA</span><span class="d"><span class="espera"></span>Pidiéndole el plan al bot…</span></div>
+      <div class="menu">
+        <button class="grande" data-ir="lista"><svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 6h24v32l-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#FFFFFF"/><rect x="15" y="14" width="14" height="3" rx="1.5" fill="#C98B4B"/><rect x="15" y="21" width="10" height="3" rx="1.5" fill="#C98B4B"/></svg><span>Facturar y entregar<small id="menuFacturar">&nbsp;</small></span></button>
+        <button data-ir="pedidos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="6" width="24" height="30" rx="3" fill="#F2C47A"/><rect x="13" y="3" width="14" height="7" rx="2" fill="#C98B4B"/><rect x="13" y="16" width="14" height="3" rx="1.5" fill="#9B2F17"/><rect x="13" y="23" width="10" height="3" rx="1.5" fill="#9B2F17"/></svg>Pedidos</button>
+        <button data-ir="compras"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="12" width="22" height="16" rx="2" fill="#F2C47A"/><path d="M25 16h7l5 6v6H25z" fill="#C98B4B"/><circle cx="11" cy="30" r="4" fill="#2E1F16"/><circle cx="30" cy="30" r="4" fill="#2E1F16"/></svg>Compras</button>
+        <button data-ir="plata"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="10" width="32" height="20" rx="4" fill="#F2C47A"/><circle cx="20" cy="20" r="5" fill="#9B2F17"/><circle cx="9" cy="20" r="2" fill="#C98B4B"/><circle cx="31" cy="20" r="2" fill="#C98B4B"/></svg>Plata</button>
+        <button data-ir="facturadas"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="3" fill="#F2C47A"/><path d="M14 20l4 4 8-9" stroke="#9B2F17" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Notas hechas</button>
+      </div>
+    </main>
+  </section>
+
+  <!-- Pedidos -->
+  <section id="vPedidos" hidden>
+    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Pedidos</h1><p class="sub" id="pedSub"></p></header>
+    <div class="pestanas" id="zonas"></div>
+    <main id="pedidos"></main>
+  </section>
+
+  <!-- Compras -->
+  <section id="vCompras" hidden>
+    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Compras</h1></header>
+    <main id="compras"></main>
+  </section>
+
+  <!-- Plata -->
+  <section id="vPlata" hidden>
+    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Plata</h1></header>
+    <main id="plata"></main>
+  </section>
+
+  <!-- Facturar y entregar -->
+  <section id="vLista" hidden>
+    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Facturar y entregar</h1><p class="sub" id="cuenta"></p></header>
     <div class="pestanas">
       <button id="tabFacturar" class="sel">Para facturar</button>
       <button id="tabFacturadas">Facturadas</button>
@@ -159,14 +221,28 @@ async function alBot(tipo, datos = {}, alEsperar) {
 }
 
 // ---------- Navegación ----------
-let vista = 'lista';
+let vista = 'inicio';
+const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata'];
 function mostrar(v) {
   vista = v;
-  $('#vLista').hidden = v !== 'lista'; $('#vNota').hidden = v !== 'nota'; $('#vHecha').hidden = v !== 'hecha';
-  if (tg) { if (v === 'lista') tg.BackButton.hide(); else tg.BackButton.show(); }
+  for (const x of VISTAS) $('#v' + x).hidden = x.toLowerCase() !== v;
+  if (tg) { if (v === 'inicio') tg.BackButton.hide(); else tg.BackButton.show(); }
   window.scrollTo(0, 0);
 }
-function volver() { mostrar('lista'); cargarLista(); }
+function volver() {
+  if (vista === 'nota' || vista === 'hecha') { mostrar('lista'); cargarLista(); }
+  else irInicio();
+}
+function irInicio() { mostrar('inicio'); cargarInicio(); }
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-inicio]')) return irInicio();
+  const ir = e.target.closest('[data-ir]'); if (!ir) return;
+  const d = ir.dataset.ir;
+  if (d === 'lista' || d === 'facturadas') { pestana = d === 'facturadas' ? 'facturadas' : 'facturar'; mostrar('lista'); cargarLista(); }
+  else if (d === 'pedidos') { mostrar('pedidos'); cargarPedidos(); }
+  else if (d === 'compras') { mostrar('compras'); cargarCompras(); }
+  else if (d === 'plata') { mostrar('plata'); cargarPlata(); }
+});
 document.addEventListener('click', e => { if (e.target.closest('[data-volver]')) volver(); });
 if (tg) tg.BackButton.onClick(volver);
 
@@ -344,7 +420,135 @@ $('#hecha').addEventListener('click', async e => {
   }
 });
 
-cargarLista();
+// ---------- Inicio ----------
+async function cargarInicio() {
+  try {
+    const r = await alBot('app_inicio', {}, () => { $('#plan').innerHTML = '<span class="t">PLAN DEL DÍA</span><span class="d"><span class="espera"></span>El bot tarda en contestar… ¿está prendido?</span>'; });
+    const titulo = r.viajeSur ? 'Conviene ir a sur' : 'Hoy, zona oeste con lo que hay';
+    const detalle = r.motivos.length ? r.motivos.map(m => m.charAt(0).toUpperCase() + m.slice(1)).join(' · ') : 'No hace falta ir a buscar mercadería.';
+    const armar = r.armar.length ? `<span class="d">Armar: ${esc(r.armar.map(a => `${cantTxt(a.cantidad)} ${a.producto}`).join(' · '))}</span>` : '';
+    $('#plan').innerHTML = `<span class="t">PLAN DEL DÍA</span><span class="g">${esc(titulo)}</span><span class="d">${esc(detalle)}</span>${armar}` +
+      `<div class="chips"><span class="chip ok">${r.listos} ${r.listos === 1 ? 'listo' : 'listos'} para entregar</span>` +
+      (r.esperan ? `<span class="chip gris">${r.esperan} esperan mercadería</span>` : '') +
+      (r.enLaCalle > 0.5 ? `<span class="chip falta">${plata(r.enLaCalle)} en la calle</span>` : '') + '</div>';
+    $('#menuFacturar').textContent = r.paraFacturar ? `${r.paraFacturar} ${r.paraFacturar === 1 ? 'cliente' : 'clientes'} con algo para facturar` : 'Nada para facturar';
+  } catch (e) { $('#plan').innerHTML = `<span class="t">PLAN DEL DÍA</span><span class="d">${esc(e.message)}</span>`; }
+}
+
+// ---------- Pedidos ----------
+let pedidos = [], zona = null;
+async function cargarPedidos() {
+  $('#pedidos').innerHTML = cargando('Pidiéndole los pedidos al bot…'); $('#zonas').innerHTML = ''; $('#pedSub').textContent = '';
+  try { pedidos = (await alBot('app_pedidos')).clientes || []; pintarPedidos(); }
+  catch (e) { $('#pedidos').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function pintarPedidos() {
+  const zonas = [...new Set(pedidos.map(p => p.zona))].sort();
+  if (zona && !zonas.includes(zona)) zona = null;
+  $('#zonas').innerHTML = [`<button class="${zona ? '' : 'sel'}" data-zona="">Todas · ${pedidos.length}</button>`]
+    .concat(zonas.map(z => `<button class="${zona === z ? 'sel' : ''}" data-zona="${esc(z)}">${esc(z.charAt(0).toUpperCase() + z.slice(1))} · ${pedidos.filter(p => p.zona === z).length}</button>`)).join('');
+  const lista = pedidos.filter(p => !zona || p.zona === zona);
+  $('#pedSub').textContent = `${pedidos.length} ${pedidos.length === 1 ? 'cliente' : 'clientes'} con pedidos sin entregar`;
+  if (!lista.length) { $('#pedidos').innerHTML = '<div class="vacio">No hay pedidos sin entregar.</div>'; return; }
+  const item = p => {
+    const chip = p.listo ? '<span class="chip ok">Completo</span>' : p.seCompletaHoy ? '<span class="chip falta">Se completa hoy</span>'
+      : `<span class="chip ${p.faltan.length ? 'falta' : 'gris'}">${p.faltan.length ? `Le ${p.faltan.length === 1 ? 'falta 1' : `faltan ${p.faltan.length}`}` : 'Espera'}</span>`;
+    const desde = new Date(p.desde).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+    const viejo = p.viejo ? `<div class="chips" style="margin-top:6px"><span class="det" style="flex:1;color:var(--naranja-osc)">Pedido del ${desde}: ¿sigue en pie?</span><button class="mini" style="background:var(--tarjeta);color:var(--rojo);border:1px solid #E3A398" data-cancelar="${p.id}">Cancelar</button></div>` : '';
+    return `<div class="it"><button class="it" style="padding:0;border:none" data-cliente="${p.id}"><span class="fila1"><span class="nom">${esc(p.cliente)}</span>${chip}</span>` +
+      `<span class="det">${esc(p.productos)}</span>${p.faltan.length && !p.listo ? `<span class="det" style="color:var(--naranja-osc)">Falta: ${esc(p.faltan.join(', '))}</span>` : ''}</button>${viejo}</div>`;
+  };
+  const listos = lista.filter(p => p.listo), resto = lista.filter(p => !p.listo);
+  $('#pedidos').innerHTML = (listos.length ? `<section class="grupo"><div class="cab">LISTOS PARA ENTREGAR (${listos.length})</div>${listos.map(item).join('')}</section>` : '') +
+    (resto.length ? `<section class="grupo"><div class="cab">ESPERAN MERCADERÍA (${resto.length})</div>${resto.map(item).join('')}</section>` : '') +
+    '<p class="det" style="color:var(--suave);font-size:13px;text-align:center;margin:4px 0">Tocá un cliente para facturarle lo que hay.</p>';
+}
+$('#zonas').addEventListener('click', e => { const b = e.target.closest('[data-zona]'); if (b) { zona = b.dataset.zona || null; pintarPedidos(); } });
+$('#pedidos').addEventListener('click', async e => {
+  const c = e.target.closest('[data-cancelar]');
+  if (c) {
+    const p = pedidos.find(x => String(x.id) === c.dataset.cancelar);
+    if (!confirm(`¿Cancelar lo que ${p ? p.cliente : 'el cliente'} tiene sin entregar y sin facturar?`)) return;
+    c.disabled = true;
+    try { const r = await alBot('app_cancelar_pedido', { clienteId: Number(c.dataset.cancelar) }); aviso(`Cancelado (${r.cancelados} ${r.cancelados === 1 ? 'producto' : 'productos'}).`); vibrar('success'); cargarPedidos(); }
+    catch (err) { aviso(err.message, 6000); c.disabled = false; }
+    return;
+  }
+  const b = e.target.closest('[data-cliente]');
+  if (b) { const p = pedidos.find(x => String(x.id) === b.dataset.cliente); clientes = clientes.length ? clientes : [{ id: Number(b.dataset.cliente), nombre: p ? p.cliente : '' }]; abrirCliente(Number(b.dataset.cliente)); }
+});
+
+// ---------- Compras ----------
+async function cargarCompras() {
+  $('#compras').innerHTML = cargando('Pidiéndole las compras al bot…');
+  try {
+    const r = await alBot('app_compras');
+    const fecha = f => new Date(f).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+    const estado = o => o.estado === 'en parte' ? '<span class="chip falta">Llegó en parte</span>' : '<span class="chip gris">Esperando</span>';
+    $('#compras').innerHTML =
+      (r.urlCargar ? `<a class="btn verde" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(r.urlCargar)}">Cargar factura o nota de crédito</a>`
+        : '<div class="vacio">Para cargar facturas, usá /compras en el bot.</div>') +
+      `<section class="grupo"><div class="cab">ÓRDENES DE COMPRA ABIERTAS</div>${r.ordenes.length ? r.ordenes.map(o =>
+        `<div class="it"><span class="fila1"><span class="nom">${esc(o.proveedor)} · OC #${o.id}</span>${estado(o)}</span><span class="det">${fecha(o.fecha)} · ${o.clientes} ${o.clientes === 1 ? 'cliente' : 'clientes'} · ${o.renglones} productos</span></div>`).join('')
+        : '<div class="it"><span class="det">No hay órdenes esperando mercadería.</span></div>'}</section>` +
+      `<section class="grupo"><div class="cab">ÚLTIMAS FACTURAS CARGADAS</div>${r.facturas.map(f =>
+        `<div class="monto2"><span>${esc(f.proveedor)}${f.numero && f.numero !== 'S/N' ? ' · ' + esc(f.numero) : ''} <span style="color:var(--suave);font-size:12px">${fecha(f.fecha)}</span></span><b>${plata(f.total)}</b></div>`).join('')}</section>`;
+  } catch (e) { $('#compras').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+
+// ---------- Plata ----------
+let P = null, gastoSub = null, pagando = null;
+async function cargarPlata() {
+  $('#plata').innerHTML = cargando('Pidiéndole las cuentas al bot…');
+  try { P = await alBot('app_plata'); gastoSub = null; pagando = null; pintarPlata(); }
+  catch (e) { $('#plata').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function pintarPlata() {
+  const subs = P.subcategorias;
+  const pago = p => pagando === p.proveedor
+    ? `<div class="it" style="gap:8px"><span class="nom">Pago a ${esc(p.proveedor)}</span><input class="campo" id="pagoMonto" inputmode="decimal" placeholder="Monto" value="${Math.round(p.saldo)}">` +
+      `<div class="grilla g4" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button class="btn sel" data-metodo="efectivo">Efectivo</button><button class="btn" data-metodo="banco">Banco</button><button class="btn" data-metodo="mp">M. Pago</button></div>` +
+      `<div class="dos"><button class="btn" data-nopagar>Cancelar</button><button class="btn verde" data-confpagar="${esc(p.proveedor)}">Guardar pago</button></div></div>`
+    : `<div class="monto2"><span>${esc(p.proveedor)}</span><span style="display:flex;gap:10px;align-items:center"><b>${plata(p.saldo)}</b><button class="mini" data-pagar="${esc(p.proveedor)}">Pagar</button></span></div>`;
+  $('#plata').innerHTML =
+    `<div class="dos"><div class="num"><span class="t">ME DEBEN</span><b style="color:#17553A">${plata(P.meDeben)}</b><span class="det" style="font-size:12px;color:var(--suave)">${P.clientes.length} clientes</span></div>` +
+    `<div class="num"><span class="t">DEBO</span><b style="color:var(--verde)">${plata(P.debo)}</b><span class="det" style="font-size:12px;color:var(--suave)">a proveedores</span></div></div>` +
+    `<section class="grupo"><div class="cab">QUIÉN ME DEBE</div>${P.clientes.slice(0, 12).map(c => `<div class="monto2"><span>${esc(c.cliente)}</span><b>${plata(c.saldo)}</b></div>`).join('') || '<div class="monto2"><span>Nadie te debe.</span></div>'}</section>` +
+    `<section class="grupo"><div class="cab">A QUIÉN LE DEBO</div>${P.proveedores.map(pago).join('') || '<div class="monto2"><span>No le debés a nadie.</span></div>'}</section>` +
+    `<section class="grupo"><div class="cab">GASTOS DEL MES · NEGOCIO ${plata(P.gastos.negocio)} · CASA ${plata(P.gastos.personal)}</div>` +
+    `<div class="it" style="gap:8px"><span class="nom">Cargar un gasto</span><input class="campo" id="gMonto" inputmode="decimal" placeholder="Monto"><input class="campo" id="gDesc" placeholder="Qué fue (opcional)">` +
+    `<span class="det">Negocio</span><div class="subs">${subs.laboral.map(x => `<button class="${gastoSub === x ? 'sel' : ''}" data-sub="${esc(x)}">${esc(x)}</button>`).join('')}</div>` +
+    `<span class="det">Casa</span><div class="subs">${subs.personal.map(x => `<button class="${gastoSub === x ? 'sel' : ''}" data-sub="${esc(x)}">${esc(x)}</button>`).join('')}</div>` +
+    `<button class="btn verde" id="gGuardar">Guardar gasto</button></div>` +
+    P.gastos.ultimos.map(g => `<div class="monto2"><span>${esc(g.descripcion || g.subcategoria)} <span style="color:var(--suave);font-size:12px">${new Date(g.dia).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })}</span></span><b>${plata(g.monto)}</b></div>`).join('') + '</section>';
+}
+let metodoPago = 'efectivo';
+$('#plata').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.pagar) { pagando = b.dataset.pagar; metodoPago = 'efectivo'; const m = $('#gMonto') ? $('#gMonto').value : ''; pintarPlata(); return; }
+  if (b.dataset.nopagar !== undefined) { pagando = null; pintarPlata(); return; }
+  if (b.dataset.metodo) { metodoPago = b.dataset.metodo; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); return; }
+  if (b.dataset.confpagar) {
+    const monto = num($('#pagoMonto').value);
+    if (!(monto > 0)) return aviso('Escribí cuánto le pagaste.');
+    b.disabled = true; b.innerHTML = '<span class="espera"></span>Guardando…';
+    try { const r = await alBot('app_pagar_proveedor', { proveedor: b.dataset.confpagar, monto, metodo: metodoPago }); vibrar('success');
+      aviso(r.saldo > 0.5 ? `Pago guardado. Le seguís debiendo ${plata(r.saldo)}.` : 'Pago guardado. Quedaste al día.', 5000); cargarPlata(); }
+    catch (err) { aviso(err.message, 6000); b.disabled = false; b.textContent = 'Guardar pago'; }
+    return;
+  }
+  if (b.dataset.sub) { gastoSub = b.dataset.sub; document.querySelectorAll('#plata [data-sub]').forEach(x => x.classList.toggle('sel', x.dataset.sub === gastoSub)); return; }
+  if (b.id === 'gGuardar') {
+    const monto = num($('#gMonto').value);
+    if (!(monto > 0)) return aviso('Escribí el monto.');
+    if (!gastoSub) return aviso('Elegí de qué es el gasto.');
+    b.disabled = true; b.innerHTML = '<span class="espera"></span>Guardando…';
+    try { await alBot('app_gasto', { monto, subcategoria: gastoSub, descripcion: $('#gDesc').value }); vibrar('success'); aviso(`Gasto de ${plata(monto)} guardado.`); cargarPlata(); }
+    catch (err) { aviso(err.message, 6000); b.disabled = false; b.textContent = 'Guardar gasto'; }
+  }
+});
+
+irInicio();
 </script>
 </body>
 </html>
