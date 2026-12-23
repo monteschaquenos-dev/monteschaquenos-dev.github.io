@@ -12,11 +12,11 @@
   /* App nueva de Montes Chaqueños (23/12/2026). Primera pantalla que funciona: Facturar y entregar.
      Se abre con /app en el bot. Por ahora el que hace cada cosa es el bot (bot/facturar-app.js), con el mismo
      código que /factura: la página deja el pedido en panel-bot y espera la respuesta. */
-  :root { /* 23/12: estilo de la app de la dietética («almacén natural»), elegido por Víctor */
-          --fondo: #EEF4EC; --tarjeta: #FFFFFF; --texto: #16291F; --suave: #566860; --verde: #1E6B45; --verde-claro: #DFF0E2;
-          --verde-osc: #17553A; --bosque: #12402B; --bosque-tenue: #CFE5D5; --amarillo: #FFC53D; --amarillo-tinta: #2B1D00;
-          --naranja-claro: #FFF4E0; --naranja-osc: #7A4A0B; --rojo: #7E2A1E;
-          --linea: #E8F0E7; --borde: #B9CBBB; --sombra: 0 1px 2px #12402b14, 0 6px 18px #12402b0f; }
+  :root { /* 23/12: estructura de la app de la dietética, con los colores del logo (madera de quebracho), elegidos por Víctor */
+          --fondo: #F7F0E6; --tarjeta: #FFFFFF; --texto: #2E1F16; --suave: #6B5544; --verde: #9B2F17; --verde-claro: #FBE7CC;
+          --verde-osc: #7A3A12; --bosque: #5A2410; --bosque-tenue: #F2D3B5; --amarillo: #9B2F17; --amarillo-tinta: #FFFFFF;
+          --madera: #C98B4B; --naranja-claro: #FFF4E0; --naranja-osc: #7A4A0B; --rojo: #7E2A1E;
+          --linea: #F0E4D3; --borde: #E0CDB5; --sombra: 0 1px 2px #5a2a1014, 0 6px 18px #5a2a100f; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.4 Figtree, system-ui, sans-serif; }
   [hidden] { display: none !important; }
@@ -25,18 +25,24 @@
   header h1 { margin: 0; font-size: 24px; font-weight: 700; }
   header .sub { margin: 2px 0 0; font-size: 13px; color: var(--bosque-tenue); }
   .marca { font-size: 13px; color: var(--bosque-tenue); font-weight: 600; letter-spacing: .02em; }
+  .portada { background: var(--bosque); padding: 16px 18px 0; display: flex; flex-direction: column; align-items: center; margin-bottom: 0; }
+  .portada img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; position: relative; z-index: 1; margin-bottom: -8px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+  .repisa { align-self: stretch; margin: 0 -18px; height: 24px; background: var(--madera); box-shadow: inset 0 -9px 0 rgba(0,0,0,.22); }
+  .titulo { padding: 14px 18px 8px; }
+  .titulo h1 { margin: 0; font-size: 24px; font-weight: 700; }
+  .titulo .sub { margin: 2px 0 0; font-size: 13px; color: var(--suave); }
   .volver { background: none; border: none; padding: 4px 0; font: 500 14px Figtree, sans-serif; color: var(--bosque-tenue); }
   main { padding: 0 14px; display: flex; flex-direction: column; gap: 10px; }
   .pestanas { display: flex; gap: 8px; padding: 0 14px 10px; }
   .pestanas button { height: 38px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); font: 500 13px Figtree, sans-serif; }
-  .pestanas button.sel { background: var(--verde-claro); color: var(--verde-osc); border-color: #8CC79F; font-weight: 600; }
+  .pestanas button.sel { background: var(--verde-claro); color: var(--verde-osc); border-color: #E0A867; font-weight: 600; }
   .buscar { width: 100%; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--borde); background: var(--tarjeta); font: 15px Figtree, sans-serif; color: var(--texto); }
   .card { box-shadow: var(--sombra); background: var(--tarjeta); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 6px; border: none; text-align: left; font: inherit; color: inherit; width: 100%; }
   .card .fila1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .card .nom { font-size: 16px; font-weight: 600; }
   .card .det { font-size: 13px; color: var(--suave); }
   .chip { font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
-  .chip.ok { color: var(--verde-osc); background: var(--verde-claro); border: 1px solid #8CC79F; }
+  .chip.ok { color: #17553A; background: #DFF0E2; border: 1px solid #8CC79F; }
   .chip.falta { color: var(--naranja-osc); background: var(--naranja-claro); border: 1px solid #E8B36A; }
   .chip.gris { color: #3F473D; background: #ECE9E1; }
   .chip.debe { color: var(--rojo); background: #FBEAE7; border: 1px solid #E3A398; }
@@ -62,7 +68,7 @@
   .gana { font-size: 13px; color: var(--verde-osc); text-align: right; padding: 0 4px; }
   .btn { height: 48px; border-radius: 14px; border: 1px solid var(--borde); background: var(--tarjeta); font: 600 15px Figtree, sans-serif; color: var(--texto); width: 100%; }
   .btn.verde { background: var(--amarillo); border-color: var(--amarillo); color: var(--amarillo-tinta); font-weight: 700; box-shadow: var(--sombra); }
-  .btn.negro { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .btn.negro { background: var(--bosque); border-color: var(--bosque); color: #fff; }
   .btn:disabled { opacity: .5; }
   .grilla { display: grid; gap: 8px; }
   .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -74,7 +80,7 @@
   .espera { display: inline-block; width: 18px; height: 18px; border: 3px solid var(--linea); border-top-color: var(--verde); border-radius: 50%; animation: gira .8s linear infinite; vertical-align: -4px; margin-right: 8px; }
   @keyframes gira { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .espera { animation: none; } }
-  .listo { background: var(--verde-claro); color: var(--verde-osc); border: 1px solid #8CC79F; border-radius: 18px; padding: 16px; }
+  .listo { background: var(--verde-claro); color: var(--verde-osc); border: 1px solid #E0A867; border-radius: 18px; padding: 16px; }
   .listo p { margin: 0; }
   .listo .grande { font-size: 20px; font-weight: 700; margin: 4px 0; }
   #aviso { position: fixed; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: var(--texto); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; z-index: 30; }
@@ -84,7 +90,8 @@
 <div class="app">
   <!-- Lista: para facturar / facturadas -->
   <section id="vLista">
-    <header><div class="marca">MONTES CHAQUEÑOS</div><h1>Facturar y entregar</h1><p class="sub" id="cuenta"></p></header>
+    <header class="portada"><img src="../assets/logo.jpg" alt="Montes Chaqueños"><div class="repisa"></div></header>
+    <div class="titulo"><h1>Facturar y entregar</h1><p class="sub" id="cuenta"></p></div>
     <div class="pestanas">
       <button id="tabFacturar" class="sel">Para facturar</button>
       <button id="tabFacturadas">Facturadas</button>
@@ -112,7 +119,7 @@
 
 <script>
 const tg = window.Telegram && Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#12402B'); tg.setBackgroundColor('#EEF4EC'); } catch (e) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#5A2410'); tg.setBackgroundColor('#F7F0E6'); } catch (e) {} }
 const q = new URLSearchParams(location.search);
 const TOKEN = q.get('t') || '';
 const API = q.get('api') || '';
