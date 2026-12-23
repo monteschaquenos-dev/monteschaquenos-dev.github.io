@@ -512,11 +512,11 @@ async function cargarInicio() {
 }
 
 // ---------- Pedidos ----------
-let pedidos = [], zona = null;
+let pedidos = [], zona = null, facturados = [];
 async function cargarPedidos() {
   $('#pedidos').innerHTML = cargando('Pidiéndole los pedidos al bot…'); $('#zonas').innerHTML = ''; $('#pedSub').textContent = '';
   cargarNuevos();
-  try { pedidos = (await alBot('app_pedidos')).clientes || []; pintarPedidos(); }
+  try { const r = await alBot('app_pedidos'); pedidos = r.clientes || []; facturados = r.facturados || []; pintarPedidos(); }
   catch (e) { $('#pedidos').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
 }
 function pintarPedidos() {
@@ -526,7 +526,10 @@ function pintarPedidos() {
     .concat(zonas.map(z => `<button class="${zona === z ? 'sel' : ''}" data-zona="${esc(z)}">${esc(z.charAt(0).toUpperCase() + z.slice(1))} · ${pedidos.filter(p => p.zona === z).length}</button>`)).join('');
   const lista = pedidos.filter(p => !zona || p.zona === zona);
   $('#pedSub').textContent = `${pedidos.length} ${pedidos.length === 1 ? 'cliente' : 'clientes'} con pedidos sin entregar`;
-  if (!lista.length) { $('#pedidos').innerHTML = '<div class="vacio">No hay pedidos sin entregar.</div>'; return; }
+  const fact = facturados.length ? `<section class="grupo"><div class="cab">FACTURADO · FALTA MARCAR ENTREGADO (${facturados.length})</div>${facturados.map(f =>
+    `<div class="it"><span class="fila1"><span class="nom">${esc(f.cliente)}</span><button class="mini" data-entregado="${f.nota_id}">Entregado</button></span>` +
+    `<span class="det">Nota N° ${String(f.nota_id).padStart(4, '0')} · ${plata(f.total)} · ${esc(f.productos)}</span></div>`).join('')}</section>` : '';
+  if (!lista.length) { $('#pedidos').innerHTML = fact + '<div class="vacio">No hay pedidos sin entregar.</div>'; return; }
   const item = p => {
     const chip = p.listo ? '<span class="chip ok">Completo</span>' : p.seCompletaHoy ? '<span class="chip falta">Se completa hoy</span>'
       : `<span class="chip ${p.faltan.length ? 'falta' : 'gris'}">${p.faltan.length ? `Le ${p.faltan.length === 1 ? 'falta 1' : `faltan ${p.faltan.length}`}` : 'Espera'}</span>`;
@@ -536,12 +539,23 @@ function pintarPedidos() {
       `<span class="det">${esc(p.productos)}</span>${p.faltan.length && !p.listo ? `<span class="det" style="color:var(--naranja-osc)">Falta: ${esc(p.faltan.join(', '))}</span>` : ''}</button>${viejo}</div>`;
   };
   const listos = lista.filter(p => p.listo), resto = lista.filter(p => !p.listo);
-  $('#pedidos').innerHTML = (listos.length ? `<section class="grupo"><div class="cab">LISTOS PARA ENTREGAR (${listos.length})</div>${listos.map(item).join('')}</section>` : '') +
+  $('#pedidos').innerHTML = fact + (listos.length ? `<section class="grupo"><div class="cab">LISTOS PARA ENTREGAR (${listos.length})</div>${listos.map(item).join('')}</section>` : '') +
     (resto.length ? `<section class="grupo"><div class="cab">ESPERAN MERCADERÍA (${resto.length})</div>${resto.map(item).join('')}</section>` : '') +
     '<p class="det" style="color:var(--suave);font-size:13px;text-align:center;margin:4px 0">Tocá un cliente para facturarle lo que hay.</p>';
 }
 $('#zonas').addEventListener('click', e => { const b = e.target.closest('[data-zona]'); if (b) { zona = b.dataset.zona || null; pintarPedidos(); } });
 $('#pedidos').addEventListener('click', async e => {
+  const en = e.target.closest('[data-entregado]');
+  if (en) {
+    const f = facturados.find(x => String(x.nota_id) === en.dataset.entregado);
+    en.disabled = true; en.textContent = 'Marcando…';
+    try {
+      const r = await alBot('entregar_factura', { id: Number(en.dataset.entregado) });
+      vibrar('success'); aviso(r.saldo > 0.5 ? `Entregado a ${f.cliente}. Queda a cobrar ${plata(r.saldo)} (anotá el cobro en Clientes).` : `Entregado a ${f.cliente}.`, 6000);
+      cargarPedidos();
+    } catch (err) { aviso(err.message, 6000); en.disabled = false; en.textContent = 'Entregado'; }
+    return;
+  }
   const c = e.target.closest('[data-cancelar]');
   if (c) {
     const p = pedidos.find(x => String(x.id) === c.dataset.cancelar);
@@ -877,22 +891,49 @@ $('#todo').addEventListener('click', e => {
 });
 
 // ---------- Compras ----------
+// Las acciones con varios pasos (armar la orden de compra, orden de pago, extracto) corren el mismo flujo del bot
+// dentro de la app (pantalla "Hablarle al bot"), con sus botones y PDFs: así no hay dos lógicas distintas.
+let CO = null;
+function correrEnApp(cmd) { abrirHablar(); decirAlBot({ texto: cmd }, cmd); }
 async function cargarCompras() {
   $('#compras').innerHTML = cargando('Pidiéndole las compras al bot…');
-  try {
-    const r = await alBot('app_compras');
-    const fecha = f => new Date(f).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
-    const estado = o => o.estado === 'en parte' ? '<span class="chip falta">Llegó en parte</span>' : '<span class="chip gris">Esperando</span>';
-    $('#compras').innerHTML =
-      (r.urlCargar ? `<a class="btn verde" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(r.urlCargar)}">Cargar factura o nota de crédito</a>`
-        : '<div class="vacio">Para cargar facturas, usá /compras en el bot.</div>') +
-      `<section class="grupo"><div class="cab">ÓRDENES DE COMPRA ABIERTAS</div>${r.ordenes.length ? r.ordenes.map(o =>
-        `<div class="it"><span class="fila1"><span class="nom">${esc(o.proveedor)} · OC #${o.id}</span>${estado(o)}</span><span class="det">${fecha(o.fecha)} · ${o.clientes} ${o.clientes === 1 ? 'cliente' : 'clientes'} · ${o.renglones} productos</span></div>`).join('')
-        : '<div class="it"><span class="det">No hay órdenes esperando mercadería.</span></div>'}</section>` +
-      `<section class="grupo"><div class="cab">ÚLTIMAS FACTURAS CARGADAS</div>${r.facturas.map(f =>
-        `<div class="monto2"><span>${esc(f.proveedor)}${f.numero && f.numero !== 'S/N' ? ' · ' + esc(f.numero) : ''} <span style="color:var(--suave);font-size:12px">${fecha(f.fecha)}</span></span><b>${plata(f.total)}</b></div>`).join('')}</section>`;
-  } catch (e) { $('#compras').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+  try { CO = await alBot('app_compras'); pintarCompras(); }
+  catch (e) { $('#compras').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
 }
+function pintarCompras() {
+  const r = CO;
+  const fecha = f => new Date(f).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+  const estado = o => o.estado === 'en parte' ? '<span class="chip falta">Llegó en parte</span>' : '<span class="chip gris">Esperando</span>';
+  const total = r.paraPedir.reduce((t, g) => t + g.costo, 0);
+  const prov = (g, k) => {
+    const its = g.items.slice(0, g.abierto ? 99 : 4);
+    return `<div class="it" style="gap:6px"><span class="fila1"><span class="nom">${esc(g.proveedor)}</span><b>${plata(g.costo)}</b></span>` +
+      (g.plazo ? `<span class="det" style="color:var(--naranja-osc)">⏰ Plazo: ${esc(g.plazo)}</span>` : '') +
+      `<span class="det">${its.map(x => `${cantTxt(x.cantidad)} ${esc(x.producto)}`).join(' · ')}${g.items.length > its.length ? ` <button class="mini" style="height:26px;padding:0 8px;background:var(--fondo);color:var(--verde);border:1px solid var(--borde)" data-vermas="${k}">y ${g.items.length - its.length} más</button>` : ''}</span>` +
+      (g.sinCosto ? `<span class="det">${g.sinCosto} sin costo cargado</span>` : '') +
+      (g.proveedor !== 'Sin proveedor' ? `<button class="btn verde" style="height:42px" data-cmd="/notas ${esc(g.proveedor)}">${g.ocAbierta ? `Sumar a la OC #${g.ocAbierta} o hacer una nueva` : 'Hacer la orden de compra'}</button>`
+        : '<span class="det">Estos productos no tienen proveedor cargado: asignáselo con /buscar.</span>') + '</div>';
+  };
+  $('#compras').innerHTML =
+    (r.urlCargar ? `<a class="btn verde" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(r.urlCargar)}">Cargar factura o nota de crédito</a>`
+      : '<div class="vacio">Para cargar facturas, usá /compras en el bot.</div>') +
+    `<section class="grupo"><div class="cab">PARA PEDIR${r.paraPedir.length ? ` · ${r.paraPedir.length} ${r.paraPedir.length === 1 ? 'PROVEEDOR' : 'PROVEEDORES'} · ${plata(total)}` : ''}</div>` +
+      (r.noVino ? `<div class="it"><span class="det" style="color:var(--naranja-osc)">🔁 ${r.noVino} ${r.noVino === 1 ? 'cosa pedida no vino' : 'cosas pedidas no vinieron'}: al hacer la orden te pregunta si las pedís de nuevo.</span></div>` : '') +
+      (r.paraPedir.length ? r.paraPedir.map(prov).join('') + (r.paraPedir.length > 1 ? `<div class="it"><button class="btn" data-cmd="/notas">Ver todo y hacer todas las órdenes</button></div>` : '')
+        : '<div class="it"><span class="det">No hay nada para pedir a proveedores. 🎉</span></div>') + '</section>' +
+    `<section class="grupo"><div class="cab">ÓRDENES DE COMPRA ABIERTAS</div>${r.ordenes.length ? r.ordenes.map(o =>
+      `<button class="it" data-cmd="/oc ${esc(o.proveedor)}"><span class="fila1"><span class="nom">${esc(o.proveedor)} · OC #${o.id}</span>${estado(o)}</span><span class="det">${fecha(o.fecha)} · ${o.clientes} ${o.clientes === 1 ? 'cliente' : 'clientes'} · ${o.renglones} productos · tocá para verla</span></button>`).join('')
+      : '<div class="it"><span class="det">No hay órdenes esperando mercadería.</span></div>'}</section>` +
+    `<section class="grupo"><div class="cab">LE DEBO A${r.deudas.length ? ' · ' + plata(r.deudas.reduce((t, d) => t + d.saldo, 0)) : ''}</div>${r.deudas.length ? r.deudas.map(d =>
+      `<div class="monto2"><span>${esc(d.proveedor)}<br><b>${plata(d.saldo)}</b></span><span style="display:flex;gap:6px"><button class="mini" style="background:var(--fondo);color:var(--verde);border:1px solid var(--borde)" data-cmd="/extracto ${esc(d.proveedor)}">Extracto</button><button class="mini" data-cmd="/pagar ${esc(d.proveedor)}">Pagar</button></span></div>`).join('')
+      : '<div class="it"><span class="det">No le debés a ningún proveedor.</span></div>'}<div class="it"><div class="dos"><button class="btn" data-cmd="/ordenespago">Órdenes de pago</button><button class="btn" data-cmd="/plazos">Plazos de pedido</button></div></div></section>` +
+    `<section class="grupo"><div class="cab">ÚLTIMAS FACTURAS CARGADAS</div>${r.facturas.map(f =>
+      `<div class="monto2"><span>${esc(f.proveedor)}${f.numero && f.numero !== 'S/N' ? ' · ' + esc(f.numero) : ''} <span style="color:var(--suave);font-size:12px">${fecha(f.fecha)}</span></span><b>${plata(f.total)}</b></div>`).join('')}</section>`;
+}
+$('#compras').addEventListener('click', e => {
+  const m = e.target.closest('[data-vermas]'); if (m) { CO.paraPedir[Number(m.dataset.vermas)].abierto = true; pintarCompras(); return; }
+  const b = e.target.closest('[data-cmd]'); if (b) correrEnApp(b.dataset.cmd);
+});
 
 // ---------- Plata ----------
 let P = null, gastoSub = null, pagando = null;
