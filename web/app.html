@@ -7,38 +7,41 @@
 <title>Montes Chaqueños</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
   /* App nueva de Montes Chaqueños (23/12/2026). Primera pantalla que funciona: Facturar y entregar.
      Se abre con /app en el bot. Por ahora el que hace cada cosa es el bot (bot/facturar-app.js), con el mismo
      código que /factura: la página deja el pedido en panel-bot y espera la respuesta. */
-  :root { --fondo: #F6F4EE; --tarjeta: #FFFFFF; --texto: #1F2A1F; --suave: #5B6358; --verde: #2F6B3A; --verde-claro: #DDEEDF;
-          --verde-osc: #1E5A2A; --naranja: #B5651D; --naranja-claro: #F6E3CC; --naranja-osc: #7A4410; --rojo: #8A2E22;
-          --linea: #EEEAE1; --borde: #D6D1C4; }
+  :root { /* 23/12: estilo de la app de la dietética («almacén natural»), elegido por Víctor */
+          --fondo: #EEF4EC; --tarjeta: #FFFFFF; --texto: #16291F; --suave: #566860; --verde: #1E6B45; --verde-claro: #DFF0E2;
+          --verde-osc: #17553A; --bosque: #12402B; --bosque-tenue: #CFE5D5; --amarillo: #FFC53D; --amarillo-tinta: #2B1D00;
+          --naranja-claro: #FFF4E0; --naranja-osc: #7A4A0B; --rojo: #7E2A1E;
+          --linea: #E8F0E7; --borde: #B9CBBB; --sombra: 0 1px 2px #12402b14, 0 6px 18px #12402b0f; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.4 Inter, system-ui, sans-serif; }
+  html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.4 Figtree, system-ui, sans-serif; }
   [hidden] { display: none !important; }
-  .app { max-width: 520px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-  header { padding: 18px 18px 10px; }
-  header h1 { margin: 0; font-size: 26px; font-weight: 700; }
-  header .sub { margin: 2px 0 0; font-size: 13px; color: var(--suave); }
-  .volver { background: none; border: none; padding: 6px 0; font: 500 14px Inter, sans-serif; color: var(--verde); }
+  .app { max-width: 520px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  header { background: var(--bosque); color: #fff; padding: 14px 18px 16px; margin-bottom: 12px; }
+  header h1 { margin: 0; font-size: 24px; font-weight: 700; }
+  header .sub { margin: 2px 0 0; font-size: 13px; color: var(--bosque-tenue); }
+  .marca { font-size: 13px; color: var(--bosque-tenue); font-weight: 600; letter-spacing: .02em; }
+  .volver { background: none; border: none; padding: 4px 0; font: 500 14px Figtree, sans-serif; color: var(--bosque-tenue); }
   main { padding: 0 14px; display: flex; flex-direction: column; gap: 10px; }
-  .pestanas { display: flex; gap: 8px; padding: 0 18px 10px; }
-  .pestanas button { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); font: 500 13px Inter, sans-serif; }
-  .pestanas button.sel { background: var(--texto); color: #fff; border-color: var(--texto); font-weight: 600; }
-  .buscar { width: 100%; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--borde); background: var(--tarjeta); font: 15px Inter, sans-serif; color: var(--texto); }
-  .card { background: var(--tarjeta); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px; border: none; text-align: left; font: inherit; color: inherit; width: 100%; }
+  .pestanas { display: flex; gap: 8px; padding: 0 14px 10px; }
+  .pestanas button { height: 38px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); font: 500 13px Figtree, sans-serif; }
+  .pestanas button.sel { background: var(--verde-claro); color: var(--verde-osc); border-color: #8CC79F; font-weight: 600; }
+  .buscar { width: 100%; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--borde); background: var(--tarjeta); font: 15px Figtree, sans-serif; color: var(--texto); }
+  .card { box-shadow: var(--sombra); background: var(--tarjeta); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 6px; border: none; text-align: left; font: inherit; color: inherit; width: 100%; }
   .card .fila1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .card .nom { font-size: 16px; font-weight: 600; }
   .card .det { font-size: 13px; color: var(--suave); }
   .chip { font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
-  .chip.ok { color: var(--verde-osc); background: var(--verde-claro); }
-  .chip.falta { color: var(--naranja-osc); background: var(--naranja-claro); }
+  .chip.ok { color: var(--verde-osc); background: var(--verde-claro); border: 1px solid #8CC79F; }
+  .chip.falta { color: var(--naranja-osc); background: var(--naranja-claro); border: 1px solid #E8B36A; }
   .chip.gris { color: #3F473D; background: #ECE9E1; }
-  .chip.debe { color: var(--rojo); background: #F5DDD8; }
-  .caja { background: var(--tarjeta); border-radius: 14px; padding: 12px 14px; }
-  .caja.nohay { border: 1px dashed #D9B892; }
+  .chip.debe { color: var(--rojo); background: #FBEAE7; border: 1px solid #E3A398; }
+  .caja { background: var(--tarjeta); border-radius: 18px; padding: 12px 14px; box-shadow: var(--sombra); }
+  .caja.nohay { background: var(--naranja-claro); border: 1px solid #E8B36A; box-shadow: none; }
   .caja h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
   .caja.hay h3 { color: var(--verde-osc); }
   .caja.nohay h3 { color: var(--naranja-osc); }
@@ -49,43 +52,39 @@
   .ren .m { font-size: 12px; color: var(--suave); }
   .ren .s { font-weight: 600; font-size: 14px; white-space: nowrap; }
   .paso { display: flex; align-items: center; background: var(--fondo); border-radius: 10px; }
-  .paso button { width: 36px; height: 36px; border: none; background: none; color: var(--verde); font: 700 18px Inter, sans-serif; }
+  .paso button { width: 36px; height: 36px; border: none; background: none; color: var(--verde); font: 700 18px Figtree, sans-serif; }
   .paso span { min-width: 28px; text-align: center; font-weight: 600; }
-  .mas { width: 44px; height: 36px; border-radius: 10px; border: 1px solid var(--borde); background: var(--tarjeta); font: 700 18px Inter, sans-serif; color: var(--verde); flex: none; }
-  .quitar { width: 36px; height: 36px; border-radius: 10px; border: none; background: var(--fondo); color: var(--suave); font: 600 16px Inter, sans-serif; flex: none; }
+  .mas { width: 44px; height: 36px; border-radius: 10px; border: 1px solid var(--borde); background: var(--tarjeta); font: 700 18px Figtree, sans-serif; color: var(--verde); flex: none; }
+  .quitar { width: 36px; height: 36px; border-radius: 10px; border: none; background: var(--fondo); color: var(--suave); font: 600 16px Figtree, sans-serif; flex: none; }
   .total { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 4px 0; }
   .total span:first-child { color: #3F473D; }
   .total b { font-size: 26px; }
   .gana { font-size: 13px; color: var(--verde-osc); text-align: right; padding: 0 4px; }
-  .btn { height: 48px; border-radius: 12px; border: 1px solid var(--borde); background: var(--tarjeta); font: 600 15px Inter, sans-serif; color: var(--texto); width: 100%; }
-  .btn.verde { background: var(--verde); border-color: var(--verde); color: #fff; }
-  .btn.negro { background: var(--texto); border-color: var(--texto); color: #fff; }
+  .btn { height: 48px; border-radius: 14px; border: 1px solid var(--borde); background: var(--tarjeta); font: 600 15px Figtree, sans-serif; color: var(--texto); width: 100%; }
+  .btn.verde { background: var(--amarillo); border-color: var(--amarillo); color: var(--amarillo-tinta); font-weight: 700; box-shadow: var(--sombra); }
+  .btn.negro { background: var(--verde); border-color: var(--verde); color: #fff; }
   .btn:disabled { opacity: .5; }
   .grilla { display: grid; gap: 8px; }
   .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .g4 .btn { height: 44px; font-size: 12px; font-weight: 500; background: var(--fondo); padding: 0 2px; }
   .g4 .btn.sel { background: var(--verde); color: #fff; border-color: var(--verde); }
-  .monto { width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--borde); padding: 0 14px; font: 600 18px Inter, sans-serif; color: var(--texto); }
+  .monto { width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--borde); padding: 0 14px; font: 600 18px Figtree, sans-serif; color: var(--texto); }
   .vacio { text-align: center; color: var(--suave); padding: 40px 12px; }
   .espera { display: inline-block; width: 18px; height: 18px; border: 3px solid var(--linea); border-top-color: var(--verde); border-radius: 50%; animation: gira .8s linear infinite; vertical-align: -4px; margin-right: 8px; }
   @keyframes gira { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .espera { animation: none; } }
-  .listo { background: var(--verde); color: #fff; border-radius: 16px; padding: 16px; }
+  .listo { background: var(--verde-claro); color: var(--verde-osc); border: 1px solid #8CC79F; border-radius: 18px; padding: 16px; }
   .listo p { margin: 0; }
   .listo .grande { font-size: 20px; font-weight: 700; margin: 4px 0; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--tarjeta); border-top: 1px solid #E4E0D6; padding: 8px 4px calc(10px + env(safe-area-inset-bottom)); }
-  nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  nav button { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--suave); font: 11px Inter, sans-serif; padding: 4px 0; }
-  nav button.sel { color: var(--verde); font-weight: 600; }
-  #aviso { position: fixed; left: 16px; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: var(--texto); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; z-index: 30; }
+  #aviso { position: fixed; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: var(--texto); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; z-index: 30; }
 </style>
 </head>
 <body>
 <div class="app">
   <!-- Lista: para facturar / facturadas -->
   <section id="vLista">
-    <header><h1>Facturar y entregar</h1><p class="sub" id="cuenta"></p></header>
+    <header><div class="marca">MONTES CHAQUEÑOS</div><h1>Facturar y entregar</h1><p class="sub" id="cuenta"></p></header>
     <div class="pestanas">
       <button id="tabFacturar" class="sel">Para facturar</button>
       <button id="tabFacturadas">Facturadas</button>
@@ -109,20 +108,11 @@
   </section>
 </div>
 
-<nav aria-label="Pantallas">
-  <div class="in">
-    <button data-pronto="Hoy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hoy</button>
-    <button data-pronto="Pedidos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l1 2h3v15H5V6h3z"/><path d="M9 11h6M9 15h4"/></svg>Pedidos</button>
-    <button data-pronto="Compras"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h13v10H3zM16 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Compras</button>
-    <button class="sel" id="navEntregas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Entregas</button>
-    <button data-pronto="Plata"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>Plata</button>
-  </div>
-</nav>
 <div id="aviso" hidden role="status"></div>
 
 <script>
 const tg = window.Telegram && Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#F6F4EE'); tg.setBackgroundColor('#F6F4EE'); } catch (e) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#12402B'); tg.setBackgroundColor('#EEF4EC'); } catch (e) {} }
 const q = new URLSearchParams(location.search);
 const TOKEN = q.get('t') || '';
 const API = q.get('api') || '';
@@ -172,9 +162,6 @@ function mostrar(v) {
 function volver() { mostrar('lista'); cargarLista(); }
 document.addEventListener('click', e => { if (e.target.closest('[data-volver]')) volver(); });
 if (tg) tg.BackButton.onClick(volver);
-document.querySelectorAll('[data-pronto]').forEach(b => b.addEventListener('click', () =>
-  aviso(`${b.dataset.pronto}: todavía no está en la app. Por ahora seguís con el bot.`)));
-$('#navEntregas').addEventListener('click', volver);
 
 // ---------- Lista ----------
 let pestana = 'facturar', clientes = [], facturadas = [];
