@@ -156,6 +156,8 @@
         <button data-ir="compras"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="12" width="22" height="16" rx="2" fill="#F2C47A"/><path d="M25 16h7l5 6v6H25z" fill="#C98B4B"/><circle cx="11" cy="30" r="4" fill="#2E1F16"/><circle cx="30" cy="30" r="4" fill="#2E1F16"/></svg>Compras</button>
         <button data-ir="plata"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="10" width="32" height="20" rx="4" fill="#F2C47A"/><circle cx="20" cy="20" r="5" fill="#9B2F17"/><circle cx="9" cy="20" r="2" fill="#C98B4B"/><circle cx="31" cy="20" r="2" fill="#C98B4B"/></svg>Plata</button>
         <button data-ir="facturadas"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="3" fill="#F2C47A"/><path d="M14 20l4 4 8-9" stroke="#9B2F17" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Notas hechas</button>
+        <button data-ir="clientes"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="14" r="7" fill="#C98B4B"/><path d="M6 36c1-8 7-12 14-12s13 4 14 12z" fill="#F2C47A"/></svg>Clientes</button>
+        <button data-ir="todo"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="3" fill="#F2C47A"/><rect x="22" y="5" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="5" y="22" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="22" y="22" width="13" height="13" rx="3" fill="#9B2F17"/></svg>Todas las funciones</button>
       </div>
     </main>
   </section>
@@ -173,6 +175,23 @@
   <section id="vNuevo" hidden>
     <header><button class="volver" data-ir="pedidos">‹ Pedidos</button><h1>Nuevo pedido</h1><p class="sub">Elegí el cliente: se abre su lista y le armás el pedido como si fuera él.</p></header>
     <main><input class="buscar" id="buscarCli" type="search" placeholder="Buscar cliente…" autocomplete="off"><section class="grupo" id="cliNuevo"></section></main>
+  </section>
+
+  <!-- Clientes: cuenta corriente, lista de precios y datos -->
+  <section id="vClientes" hidden>
+    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Clientes</h1><p class="sub" id="cliSub"></p></header>
+    <div class="pestanas" id="cliFiltro"><button class="sel" data-cf="todos">Todos</button><button data-cf="deben">Me deben</button><button data-cf="pend">Con pedidos</button></div>
+    <main><input class="buscar" id="buscarCC" type="search" placeholder="Buscar cliente…" autocomplete="off"><section class="grupo" id="clientesCC"></section></main>
+  </section>
+  <section id="vFicha" hidden>
+    <header><button class="volver" data-volver>‹ Clientes</button><h1 id="fichaNombre"></h1><p class="sub" id="fichaSub"></p></header>
+    <main id="ficha"></main>
+  </section>
+
+  <!-- Todas las funciones del bot -->
+  <section id="vTodo" hidden>
+    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Todas las funciones</h1><p class="sub">Todo lo que hace el bot. Tocá una y se hace acá, con sus botones.</p></header>
+    <main><input class="buscar" id="buscarFn" type="search" placeholder="Buscar: ganancia, stock, deuda…" autocomplete="off"><div id="todo" style="display:flex;flex-direction:column;gap:10px"></div></main>
   </section>
 
   <!-- Compras -->
@@ -269,7 +288,7 @@ async function alBot(tipo, datos = {}, alEsperar, tope = 60000) {
 
 // ---------- Navegación ----------
 let vista = 'inicio', vistaAntes = 'inicio';
-const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar'];
+const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo'];
 function mostrar(v) {
   if (vista !== v && v === 'hablar') vistaAntes = vista;
   vista = v;
@@ -281,8 +300,10 @@ function mostrar(v) {
 function volver() {
   if (vista === 'nota' || vista === 'hecha') { mostrar('lista'); cargarLista(); }
   else if (vista === 'nuevo') { mostrar('pedidos'); cargarPedidos(); }
+  else if (vista === 'ficha') { mostrar('clientes'); cargarClientesCC(); }
   else if (vista === 'hablar') { const a = vistaAntes; if (a === 'pedidos') { mostrar('pedidos'); cargarPedidos(); } else if (a === 'plata') { mostrar('plata'); cargarPlata(); }
-    else if (a === 'compras') { mostrar('compras'); cargarCompras(); } else if (a === 'lista') { mostrar('lista'); cargarLista(); } else irInicio(); }
+    else if (a === 'compras') { mostrar('compras'); cargarCompras(); } else if (a === 'ficha' && fichaId) { mostrar('ficha'); abrirFicha(fichaId); }
+    else if (a === 'clientes') { mostrar('clientes'); cargarClientesCC(); } else if (a === 'todo') { mostrar('todo'); } else if (a === 'lista') { mostrar('lista'); cargarLista(); } else irInicio(); }
   else irInicio();
 }
 function irInicio() { mostrar('inicio'); cargarInicio(); }
@@ -294,6 +315,8 @@ document.addEventListener('click', e => {
   else if (d === 'pedidos') { mostrar('pedidos'); cargarPedidos(); }
   else if (d === 'compras') { mostrar('compras'); cargarCompras(); }
   else if (d === 'plata') { mostrar('plata'); cargarPlata(); }
+  else if (d === 'clientes') { mostrar('clientes'); cargarClientesCC(); }
+  else if (d === 'todo') { mostrar('todo'); cargarTodo(); }
 });
 document.addEventListener('click', e => { if (e.target.closest('[data-volver]')) volver(); });
 if (tg) tg.BackButton.onClick(volver);
@@ -713,6 +736,145 @@ const soltar = () => { if (!apretado) return; const largo = Date.now() - apretad
 $('#grabar').addEventListener('pointerup', soltar);
 $('#grabar').addEventListener('pointercancel', soltar);
 $('#grabar').addEventListener('contextmenu', e => e.preventDefault());
+
+// ---------- Clientes ----------
+let CC = [], cfiltro = 'todos', fichaId = null, FI = null, cobrando = false, editando = null;
+async function cargarClientesCC() {
+  $('#clientesCC').innerHTML = cargando('Pidiéndole los clientes al bot…');
+  try { CC = (await alBot('app_clientes_cc')).clientes || []; pintarCC(); }
+  catch (e) { $('#clientesCC').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function pintarCC() {
+  const t = sinAcentos($('#buscarCC').value.trim());
+  const deben = CC.filter(c => c.saldo > 0.5);
+  $('#cliSub').textContent = `${CC.length} clientes · te deben ${plata(deben.reduce((s, c) => s + c.saldo, 0))}`;
+  let l = CC.filter(c => !t || sinAcentos(c.nombre).includes(t));
+  if (cfiltro === 'deben') l = l.filter(c => c.saldo > 0.5).sort((a, b) => b.saldo - a.saldo);
+  if (cfiltro === 'pend') l = l.filter(c => c.pendientes > 0);
+  $('#clientesCC').innerHTML = l.length ? l.slice(0, 150).map(c => `<button class="it" data-ficha="${c.id}"><span class="fila1"><span class="nom">${esc(c.nombre)}</span>` +
+    (c.saldo > 0.5 ? `<span class="chip debe">Debe ${plata(c.saldo)}</span>` : '<span class="chip ok">Al día</span>') + '</span>' +
+    `<span class="det">${esc([c.zona, c.pendientes ? `${c.pendientes} ${c.pendientes === 1 ? 'producto pendiente' : 'productos pendientes'}` : '', c.particular ? 'particular' : '', c.potencial ? 'potencial' : ''].filter(Boolean).join(' · '))}</span></button>`).join('')
+    : '<div class="it"><span class="det">No hay clientes así.</span></div>';
+}
+$('#buscarCC').addEventListener('input', pintarCC);
+$('#cliFiltro').addEventListener('click', e => { const b = e.target.closest('[data-cf]'); if (!b) return; cfiltro = b.dataset.cf; document.querySelectorAll('#cliFiltro button').forEach(x => x.classList.toggle('sel', x === b)); pintarCC(); });
+$('#clientesCC').addEventListener('click', e => { const b = e.target.closest('[data-ficha]'); if (b) abrirFicha(Number(b.dataset.ficha)); });
+
+async function abrirFicha(id) {
+  fichaId = id; cobrando = false; editando = null;
+  mostrar('ficha');
+  const c0 = CC.find(x => x.id === id);
+  $('#fichaNombre').textContent = c0 ? c0.nombre : ''; $('#fichaSub').textContent = '';
+  $('#ficha').innerHTML = cargando('Pidiéndole la ficha al bot…');
+  try { FI = await alBot('app_cliente_ficha', { id }); pintarFicha(); }
+  catch (e) { $('#ficha').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+const fechaCorta = f => new Date(f).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+function pintarFicha() {
+  const c = FI.cliente;
+  $('#fichaNombre').textContent = c.nombre;
+  $('#fichaSub').textContent = [c.zona, c.particular ? 'particular' : 'comercio', c.potencial ? 'potencial' : ''].filter(Boolean).join(' · ');
+  const formas = ['efectivo', 'transferencia', 'mercado pago'];
+  const cobro = cobrando ? `<div class="it" style="gap:8px"><span class="nom">Anotar un cobro</span><input class="campo" id="cobMonto" inputmode="decimal" placeholder="Monto" value="${Math.round(FI.saldo)}">` +
+    `<div class="grilla g4" style="grid-template-columns:repeat(3,minmax(0,1fr))">${formas.map((f, i) => `<button class="btn ${i ? '' : 'sel'}" data-forma="${f}">${f === 'mercado pago' ? 'M. Pago' : f.charAt(0).toUpperCase() + f.slice(1)}</button>`).join('')}</div>` +
+    `<div class="det">Se descuenta de las facturas más viejas primero. El recibo te llega al chat.</div><div class="dos"><button class="btn" data-nocobrar>Cancelar</button><button class="btn verde" data-confcobrar>Guardar cobro</button></div></div>` : '';
+  const dato = (campo, etiqueta, valor) => editando === campo
+    ? `<div class="it" style="gap:8px"><span class="det">${etiqueta}</span><input class="campo" id="editValor" value="${esc(valor || '')}"><div class="dos"><button class="btn" data-noedit>Cancelar</button><button class="btn verde" data-guardar="${campo}">Guardar</button></div></div>`
+    : `<div class="monto2"><span><span style="color:var(--suave);font-size:12px;display:block">${etiqueta}</span>${esc(valor || '—')}</span><button class="mini" style="background:var(--fondo);color:var(--verde);border:1px solid var(--borde)" data-editar="${campo}">Cambiar</button></div>`;
+  const L = FI.lista;
+  $('#ficha').innerHTML =
+    `<section class="grupo"><div class="cab">CUENTA CORRIENTE</div>` +
+      `<div class="monto2"><span>${FI.saldo > 0.5 ? 'Te debe' : 'Está al día'}</span><b style="font-size:20px;color:${FI.saldo > 0.5 ? 'var(--rojo)' : '#17553A'}">${plata(FI.saldo)}</b></div>` +
+      FI.notas.map(n => `<div class="monto2"><span>Nota N° ${String(n.id).padStart(4, '0')} <span style="color:var(--suave);font-size:12px">${fechaCorta(n.fecha)} · de ${plata(n.total)}</span></span><b>${plata(n.saldo)}</b></div>`).join('') +
+      (cobro || `<div class="it"><div class="dos">${FI.saldo > 0.5 ? '<button class="btn verde" data-cobrar>Anotar cobro</button>' : '<span></span>'}<button class="btn" data-cmd="/estadocuenta ${esc(c.nombre)}">Estado de cuenta PDF</button></div></div>`) +
+      (FI.pagos.length ? `<div class="it"><span class="det">Últimos cobros: ${FI.pagos.map(p => `${fechaCorta(p.fecha)} ${plata(p.monto)} (${esc(p.forma || '')})`).join(' · ')}</span></div>` : '') +
+    `</section>` +
+    `<section class="grupo"><div class="cab">PEDIDOS SIN ENTREGAR</div>` +
+      (FI.pendientes.length ? FI.pendientes.map(p => `<div class="monto2"><span>${esc(p.producto)}</span><b>${cantTxt(p.cant)}</b></div>`).join('') +
+        `<div class="it"><button class="btn verde" data-facturar="${c.id}">Facturar lo que hay</button></div>` : '<div class="it"><span class="det">No tiene nada pendiente.</span></div>') +
+      `<div class="it"><button class="btn" data-cargarle="${c.id}">Cargarle un pedido (abre su lista)</button></div>` +
+    `</section>` +
+    (L ? `<section class="grupo"><div class="cab">SU LISTA DE PRECIOS</div><div class="it"><span class="det">${esc(L.tipo)}<br>${esc(L.visto)}</span></div>` +
+      `<div class="it" style="gap:8px">${L.wsps.map((w, i) => `<button class="btn verde" data-wsp="${i}">Mandársela por WhatsApp${L.wsps.length > 1 ? ' a ' + esc(w.etiqueta) : ''}</button>`).join('')}` +
+      `<div class="dos"><button class="btn" data-particular="${c.particular ? 0 : 1}">${c.particular ? 'Pasar a comercio' : 'Es particular (+recargo)'}</button><button class="btn" data-linknuevo>Link nuevo</button></div></div></section>` : '') +
+    `<section class="grupo"><div class="cab">DATOS</div>${dato('contacto', 'Contacto', c.contacto)}${dato('telefono', 'Teléfono', c.telefono)}${dato('direccion', 'Dirección', c.direccion)}${dato('zona', 'Zona', c.zona)}` +
+      (c.cuit ? `<div class="monto2"><span><span style="color:var(--suave);font-size:12px;display:block">CUIT</span>${esc(c.cuit)} ${esc(c.condicion_iva || '')}</span></div>` : '') + `</section>` +
+    (FI.ultimas.length ? `<section class="grupo"><div class="cab">ÚLTIMAS NOTAS</div>${FI.ultimas.map(n => `<div class="monto2"><span>N° ${String(n.id).padStart(4, '0')} <span style="color:var(--suave);font-size:12px">${fechaCorta(n.fecha)}</span></span><b>${plata(n.total)}</b></div>`).join('')}</section>` : '');
+}
+$('#ficha').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const c = FI.cliente;
+  if (b.dataset.cobrar !== undefined) { cobrando = true; pintarFicha(); return; }
+  if (b.dataset.nocobrar !== undefined) { cobrando = false; pintarFicha(); return; }
+  if (b.dataset.forma) { b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); return; }
+  if (b.dataset.confcobrar !== undefined) {
+    const monto = num($('#cobMonto').value), forma = ($('#ficha [data-forma].sel') || {}).dataset?.forma || 'efectivo';
+    if (!(monto > 0)) return aviso('Escribí cuánto te pagó.');
+    b.disabled = true; b.textContent = 'Guardando…';
+    try { const r = await alBot('app_cobrar_cliente', { clienteId: c.id, monto, forma }); vibrar('success'); aviso(r.saldo > 0.5 ? `Cobro guardado. Todavía debe ${plata(r.saldo)}.` : `Cobro guardado. ${c.nombre} quedó al día.`, 5000); abrirFicha(c.id); }
+    catch (err) { aviso(err.message, 6000); b.disabled = false; b.textContent = 'Guardar cobro'; }
+    return;
+  }
+  if (b.dataset.cmd) { abrirHablar(); decirAlBot({ texto: b.dataset.cmd }, b.dataset.cmd); return; }
+  if (b.dataset.facturar) { clientes = clientes.length ? clientes : [{ id: c.id, nombre: c.nombre }]; if (!clientes.find(x => x.id === c.id)) clientes.push({ id: c.id, nombre: c.nombre }); abrirCliente(c.id); return; }
+  if (b.dataset.cargarle) {
+    b.disabled = true;
+    try { const { url } = await alBot('app_url_lista', { clienteId: c.id }); if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank'); aviso('Cuando mandes el pedido desde su lista, te aparece en Pedidos para confirmar.', 6000); }
+    catch (err) { aviso(err.message, 6000); }
+    b.disabled = false; return;
+  }
+  if (b.dataset.wsp !== undefined) { const w = FI.lista.wsps[Number(b.dataset.wsp)]; if (tg && tg.openLink) tg.openLink(w.url); else window.open(w.url, '_blank'); return; }
+  if (b.dataset.particular !== undefined) {
+    b.disabled = true;
+    try { await alBot('app_cliente_editar', { id: c.id, campo: 'particular', valor: b.dataset.particular === '1' }); aviso(b.dataset.particular === '1' ? 'Ahora ve la lista con el recargo de particular.' : 'Ahora ve la lista normal de comercio.'); abrirFicha(c.id); }
+    catch (err) { aviso(err.message, 6000); b.disabled = false; }
+    return;
+  }
+  if (b.dataset.linknuevo !== undefined) {
+    if (!confirm('¿Hacer un link nuevo? El que tiene deja de andar y hay que mandarle el nuevo.')) return;
+    b.disabled = true;
+    try { await alBot('app_link_nuevo', { id: c.id }); aviso('Link nuevo listo: mandáselo por WhatsApp.'); abrirFicha(c.id); }
+    catch (err) { aviso(err.message, 6000); b.disabled = false; }
+    return;
+  }
+  if (b.dataset.editar) { editando = b.dataset.editar; pintarFicha(); setTimeout(() => $('#editValor') && $('#editValor').focus(), 50); return; }
+  if (b.dataset.noedit !== undefined) { editando = null; pintarFicha(); return; }
+  if (b.dataset.guardar) {
+    b.disabled = true;
+    try { const r = await alBot('app_cliente_editar', { id: c.id, campo: b.dataset.guardar, valor: $('#editValor').value }); FI.cliente[b.dataset.guardar] = r.valor; editando = null; aviso('Guardado.'); pintarFicha(); }
+    catch (err) { aviso(err.message, 6000); b.disabled = false; }
+  }
+});
+
+// ---------- Todas las funciones (las de /ayuda) ----------
+let FN = null;
+async function cargarTodo() {
+  if (FN) return pintarTodo();
+  $('#todo').innerHTML = cargando('Pidiéndole la lista al bot…');
+  try { FN = (await alBot('app_funciones')).secciones || []; pintarTodo(); }
+  catch (e) { $('#todo').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function pintarTodo() {
+  const t = sinAcentos($('#buscarFn').value.trim());
+  const corta = d => { const x = String(d).split('\n')[0].split(/(?<=[.!?])\s/)[0]; return x.length > 110 ? x.slice(0, 107) + '…' : x; };
+  const html = FN.map((s, i) => {
+    const its = s.items.map((f, j) => ({ f, j })).filter(({ f }) => !t || sinAcentos(f.cmd + ' ' + f.desc).includes(t));
+    if (!its.length) return '';
+    return `<section class="grupo"><div class="cab">${esc(s.titulo.toUpperCase())}</div>${its.map(({ f, j }) =>
+      `<button class="it" data-fn="${i}:${j}"><span class="nom" style="font-size:15px">${esc(f.cmd)}${f.uso ? ` <span style="color:var(--suave);font-weight:400">${esc(f.uso)}</span>` : ''}</span><span class="det">${esc(corta(f.desc))}</span></button>`).join('')}</section>`;
+  }).join('');
+  $('#todo').innerHTML = html || '<div class="vacio">No encontré nada con eso. Probá decírselo al bot con el micrófono.</div>';
+}
+$('#buscarFn').addEventListener('input', () => FN && pintarTodo());
+$('#todo').addEventListener('click', e => {
+  const b = e.target.closest('[data-fn]'); if (!b) return;
+  const [i, j] = b.dataset.fn.split(':').map(Number); const f = FN[i].items[j];
+  abrirHablar();
+  if (f.pide) {
+    charla.push({ texto: `${f.cmd} ${f.uso}\n\n${f.desc}\n\n✍️ Completalo abajo (o decilo con el micrófono).`, botones: [] }); pintarCharla();
+    $('#escribir').value = f.cmd + ' '; setTimeout(() => $('#escribir').focus(), 100);
+  } else decirAlBot({ texto: f.cmd }, f.cmd);
+});
 
 // ---------- Compras ----------
 async function cargarCompras() {
