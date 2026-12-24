@@ -137,6 +137,40 @@
   .espera { display: inline-block; width: 18px; height: 18px; border: 3px solid var(--linea); border-top-color: var(--verde); border-radius: 50%; animation: gira .8s linear infinite; vertical-align: -4px; margin-right: 8px; }
   @keyframes gira { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .espera { animation: none; } }
+  /* 23/12 (Víctor: "en la laptop no debería tener una estética que ocupe toda la pantalla"): en pantallas anchas la app
+     usa todo el ancho. Encabezados de borde a borde, el contenido hasta 1200 px, y las tarjetas en columnas. */
+  @media (min-width: 900px) {
+    .app { max-width: none; }
+    header { padding: 20px max(32px, calc((100vw - 1200px) / 2 + 32px)) 22px; }
+    header h1 { font-size: 28px; }
+    .portada img { width: 150px; height: 150px; }
+    main, .pestanas, #vPedidos > div { max-width: 1200px; margin-left: auto; margin-right: auto; padding-left: 32px; padding-right: 32px; }
+    main { gap: 14px; }
+    /* Inicio: el plan a la izquierda y los botones a la derecha */
+    #vInicio main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 18px; align-items: start; padding-top: 22px !important; }
+    #vInicio .plan { position: sticky; top: 16px; }
+    #vInicio .menu { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    #vInicio .menu button.grande { grid-column: span 3; }
+    #vInicio .menu button { min-height: 110px; }
+    #vInicio .menu #menuTodo { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 14px; }
+    #nubeEstado { grid-column: 1 / -1; }
+    /* Pantallas de tarjetas: en dos columnas (cada tarjeta entera en una columna) */
+    #ficha, #plata, #compras, #numeros, #gastos, #producto, #reparto, #pedidos, #nuevos { display: block !important; column-count: 2; column-gap: 16px; }
+    #todo { display: block !important; column-count: 3; column-gap: 16px; }
+    #ficha > *, #plata > *, #compras > *, #numeros > *, #gastos > *, #producto > *, #reparto > *, #pedidos > *, #nuevos > *, #todo > * { break-inside: avoid; margin-bottom: 14px; }
+    #numeros > .dos, #gastos > .dos, #plata > .dos { display: grid; }
+    #clientesCC, #cliNuevo, #productos .grupo { columns: 2; column-gap: 0; }
+    #clientesCC > *, #cliNuevo > * { break-inside: avoid; }
+    /* Facturar: la nota más ancha pero cómoda para leer */
+    #vNota main, #vHecha main, #vLista main { max-width: 900px; }
+    /* Hablar: la conversación centrada */
+    #vHablar main { max-width: 820px; }
+    #aviso { max-width: 560px; }
+  }
+  @media (min-width: 1400px) {
+    #numeros, #gastos, #compras { column-count: 3; }
+  }
+
   .listo { background: var(--verde-claro); color: var(--verde-osc); border: 1px solid #E0A867; border-radius: 18px; padding: 16px; }
   .listo p { margin: 0; }
   .listo .grande { font-size: 20px; font-weight: 700; margin: 4px 0; }
