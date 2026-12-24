@@ -378,8 +378,8 @@
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#5A2410'); tg.setBackgroundColor('#F7F0E6'); } catch (e) {} }
 const q = new URLSearchParams(location.search);
-const TOKEN = q.get('t') || '';
-const API = q.get('api') || '';
+let TOKEN = q.get('t') || '';
+let API = q.get('api') || '';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -416,7 +416,12 @@ async function alBot(tipo, datos = {}, alEsperar, tope = 60000) {
   if (sesion) {
     const d = await enLaNube(tipo, datos);
     if (!d.noEsta) { if (d.error) throw new Error(d.error); return d; }
-    if (!TOKEN || !API) throw new Error('Esto todavía necesita el bot del teléfono: abrilo desde Telegram con /app.');
+    // Todavía no corre en la nube (micrófono, facturar...): se le pide al bot del teléfono, con un permiso que da la nube
+    if (!TOKEN || !API) {
+      const p = await enLaNube('app_permiso_bot', {});
+      if (p.error || !p.token) throw new Error(p.error || 'No pude conectar con el bot del teléfono.');
+      TOKEN = p.token; API = SUPA_URL + '/functions/v1/panel-bot';
+    }
   }
   if (!TOKEN || !API) throw new Error('Abrí la app desde el bot, con /app.');
   const { id } = await llamar('pedir', { tipo, datos });
