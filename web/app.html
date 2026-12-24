@@ -650,7 +650,7 @@ async function abrirHecha(id, extra = {}) {
     forma = null;
     pintarHecha();
     // La foto se va armando de antemano: así "Mandar por WhatsApp" abre Compartir al toque (solo en la nube)
-    if (sesion) archivoNota(id, 'jpg').catch(() => {});
+    if (sesion) archivoNota(id, 'jpg').then(() => archivoNota(id, 'pdf')).catch(() => {});
   } catch (e) { $('#hecha').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
 }
 
@@ -663,11 +663,10 @@ function pintarHecha() {
     `<section class="caja"><h3 style="color:#3F473D">PRODUCTOS</h3>${items}<div class="total" style="padding-top:10px"><span>Total</span><b style="font-size:20px">${plata(H.total)}</b></div>` +
     (H.pagado > 0.5 ? `<div class="gana" style="color:var(--suave)">Cobrado ${plata(H.pagado)} · debe ${plata(saldo)}</div>` : '') + '</section>' +
     `<section class="caja" style="display:flex;flex-direction:column;gap:8px"><h3 style="color:#3F473D;margin:0">MANDÁRSELA AL CLIENTE</h3>` +
-    `<button class="btn verde" data-wspdirecto>📲 Mandársela a ${esc(H.cliente)} por WhatsApp</button>` +
-    `<button class="btn" data-wsp="jpg" style="font-size:13px">Compartir la foto (elegís el chat)</button>` +
+    `<div class="grilla g2"><button class="btn verde" data-wsp="jpg">📤 Compartir la foto</button><button class="btn verde" data-wsp="pdf">📤 Compartir el PDF</button></div>` +
     `<div class="grilla g2"><button class="btn" data-ver="jpg">Ver la foto</button><button class="btn" data-ver="pdf">Ver el PDF</button></div>` +
     `<div class="grilla g2"><button class="btn" data-enviar="jpg" style="font-size:13px">Foto al chat del bot</button><button class="btn" data-enviar="pdf" style="font-size:13px">PDF al chat del bot</button></div>` +
-    `<div class="m" style="font-size:12px;color:var(--suave)">El primer botón abre el chat del cliente con la foto copiada: la pegás y la mandás. "Ver" la abre para mirarla, guardarla o abrirla con otra app. La factura de ARCA, por ahora desde el bot.</div></section>` +
+    `<div class="m" style="font-size:12px;color:var(--suave)">"Compartir" abre la lista de apps del teléfono (WhatsApp, Telegram, Drive…): elegís WhatsApp y después el cliente. "Ver" la abre para mirarla o guardarla. La factura de ARCA, por ahora desde el bot.</div></section>` +
     `<section class="caja" style="display:flex;flex-direction:column;gap:10px"><h3 style="color:#3F473D;margin:0">ENTREGA Y COBRO</h3>` +
     (H.entregada ? '<div class="chip ok" style="align-self:flex-start">Entregada</div>' : '<button class="btn negro" id="entregar">Marcar entregada</button>') +
     (saldo > 0.5 ? `<div class="grilla g4">${['efectivo', 'transferencia', 'mercado pago', 'a cuenta'].map(f =>
@@ -705,19 +704,6 @@ async function compartirArchivo(f) {
   try { await navigator.share({ files: [f] }); return true; }
   catch (e) { if (e && e.name === 'AbortError') return true; throw e; }
 }
-// La foto al portapapeles (como PNG, que es lo que aceptan los teléfonos), para pegarla en el chat del cliente
-async function copiarFoto(f) {
-  if (!navigator.clipboard || !window.ClipboardItem) return false;
-  const png = await new Promise((res, rej) => {
-    const img = new Image(); const u = URL.createObjectURL(f);
-    img.onload = () => { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-      c.getContext('2d').drawImage(img, 0, 0); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error('sin imagen')), 'image/png'); };
-    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('no pude leer la foto')); };
-    img.src = u;
-  });
-  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-  return true;
-}
 function telWsp(t) { const d = String(t || '').replace(/\D/g, ''); return d.length >= 10 ? d : ''; }
 function verArchivo(f) {
   const u = URL.createObjectURL(f);
@@ -747,29 +733,10 @@ $('#hecha').addEventListener('click', async e => {
     b.disabled = false; b.textContent = t;
     return;
   }
-  // 24/12 (Víctor: "si los clientes tienen su teléfono, ¿por qué no lo usa?"): WhatsApp no deja que una página adjunte
-  // una foto en el chat de un contacto. Lo más directo: la foto queda copiada y se abre el chat del cliente; ahí se pega.
-  if (b.dataset.wspdirecto !== undefined) {
-    const t = b.textContent; b.disabled = true; b.innerHTML = '<span class="espera"></span>Preparando…';
-    try {
-      const f = await archivoNota(H.id, 'jpg');
-      const tel = telWsp(f.telefono);
-      if (!tel) { aviso(`${H.cliente} no tiene teléfono cargado: cargalo en Clientes, o usá "Compartir la foto".`, 7000); b.disabled = false; b.textContent = t; return; }
-      let copiada = false;
-      try { copiada = await copiarFoto(f); } catch (e) { copiada = false; }
-      if (!copiada) bajar(f);
-      const u = 'https://wa.me/' + tel;
-      if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank');
-      aviso(copiada ? `Abrí el chat de ${H.cliente} con la foto copiada: mantené apretado donde se escribe y tocá "Pegar".`
-        : `Abrí el chat de ${H.cliente} y te guardé la foto: adjuntala con el clip (📎) → Galería.`, 9000);
-    } catch (err) { aviso(err.message, 6000); }
-    b.disabled = false; b.textContent = t;
-    return;
-  }
   if (b.dataset.wsp) {
     const t = b.textContent; b.disabled = true;
     const k = H.id + ':' + b.dataset.wsp;
-    if (!archivos.has(k)) b.innerHTML = '<span class="espera"></span>Armando la foto…';
+    if (!archivos.has(k)) b.innerHTML = `<span class="espera"></span>Armando ${b.dataset.wsp === 'pdf' ? 'el PDF' : 'la foto'}…`;
     try {
       const listo = archivos.has(k);
       const f = await archivoNota(H.id, b.dataset.wsp);
@@ -777,7 +744,7 @@ $('#hecha').addEventListener('click', async e => {
         try { await compartirArchivo(f); }
         catch (err) {
           // Si tardó en armarse, el teléfono pide otro toque para abrir Compartir
-          if (!listo) { b.disabled = false; b.textContent = '📲 Listo: tocá para elegir WhatsApp'; return; }
+          if (!listo) { b.disabled = false; b.textContent = '📤 Listo: tocá para compartir'; return; }
           throw err;
         }
       } else {
@@ -786,7 +753,7 @@ $('#hecha').addEventListener('click', async e => {
         const tel = telWsp(f.telefono);
         const u = 'https://wa.me/' + tel;
         if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank');
-        aviso(tel ? 'Te guardé la foto y abrí el chat del cliente: adjuntala con el clip (📎).' : 'Te guardé la foto. El cliente no tiene teléfono cargado: elegí el chat en WhatsApp y adjuntala.', 8000);
+        aviso(tel ? 'Este navegador no tiene "Compartir": te guardé el archivo y abrí el chat del cliente para que lo adjuntes con el clip (📎).' : 'Te guardé el archivo: adjuntalo en el chat del cliente con el clip (📎).', 8000);
       }
     } catch (err) { aviso(err.message, 6000); }
     b.disabled = false; b.textContent = t;
