@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Montes Chaqueños</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
@@ -161,8 +162,22 @@
         <button data-ir="gastos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="22" width="6" height="12" rx="1.5" fill="#C98B4B"/><rect x="17" y="14" width="6" height="20" rx="1.5" fill="#9B2F17"/><rect x="28" y="8" width="6" height="26" rx="1.5" fill="#F2C47A"/></svg>Gastos</button>
         <button data-ir="numeros"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 32l9-10 7 6 13-16" stroke="#9B2F17" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="12" r="4" fill="#C98B4B"/></svg>Números</button>
         <button data-ir="reparto"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c-6 0-10 4.5-10 10 0 7 10 20 10 20s10-13 10-20c0-5.5-4-10-10-10z" fill="#9B2F17"/><circle cx="20" cy="14" r="4" fill="#F2C47A"/></svg>Reparto y ruta</button>
-        <button data-ir="todo"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="3" fill="#F2C47A"/><rect x="22" y="5" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="5" y="22" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="22" y="22" width="13" height="13" rx="3" fill="#9B2F17"/></svg>Todas las funciones</button>
+        <button data-ir="todo" id="menuTodo"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="3" fill="#F2C47A"/><rect x="22" y="5" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="5" y="22" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="22" y="22" width="13" height="13" rx="3" fill="#9B2F17"/></svg>Todas las funciones</button>
       </div>
+      <p id="nubeEstado" class="det" style="text-align:center;font-size:12px;color:var(--suave);margin:6px 0" hidden></p>
+    </main>
+  </section>
+
+  <!-- Entrar (app en la nube: email y clave) -->
+  <section id="vEntrar" hidden>
+    <header class="portada"><img src="../assets/logo.jpg" alt="Montes Chaqueños"><div class="repisa"></div></header>
+    <main style="padding-top:14px">
+      <section class="grupo"><div class="cab">ENTRAR</div><div class="it" style="gap:8px">
+        <input class="campo" id="entEmail" type="email" autocomplete="username" placeholder="Email">
+        <input class="campo" id="entClave" type="password" autocomplete="current-password" placeholder="Clave">
+        <button class="btn verde" id="entrarBtn">Entrar</button>
+        <span class="det" id="entMsg"></span>
+      </div></section>
     </main>
   </section>
 
@@ -303,7 +318,26 @@ async function llamar(accion, extra) {
   if (!r.ok) throw new Error(d.error || 'No pude conectarme.');
   return d;
 }
+// ---------- App en la nube (23/12): con usuario y clave, las pantallas corren en Supabase sin el teléfono ----------
+const SUPA_URL = 'https://kvobkqaujufugdyxxovb.supabase.co';
+const SUPA_KEY = 'sb_publishable_EKK4rEasYVesTw8K1OIV0A_THNg4zHt';
+const supa = window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
+let sesion = null;
+async function enLaNube(tipo, datos) {
+  const r = await fetch(SUPA_URL + '/functions/v1/app', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: 'Bearer ' + sesion.access_token },
+    body: JSON.stringify({ tipo, datos }) });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (r.status === 401) { sesion = null; mostrar('entrar'); throw new Error(d.error || 'Entrá de nuevo.'); }
+  if (!r.ok) throw new Error(d.error || 'No pude conectarme.');
+  return d;
+}
 async function alBot(tipo, datos = {}, alEsperar, tope = 60000) {
+  if (sesion) {
+    const d = await enLaNube(tipo, datos);
+    if (!d.noEsta) { if (d.error) throw new Error(d.error); return d; }
+    if (!TOKEN || !API) throw new Error('Esto todavía necesita el bot del teléfono: abrilo desde Telegram con /app.');
+  }
   if (!TOKEN || !API) throw new Error('Abrí la app desde el bot, con /app.');
   const { id } = await llamar('pedir', { tipo, datos });
   const inicio = Date.now();
@@ -322,12 +356,12 @@ async function alBot(tipo, datos = {}, alEsperar, tope = 60000) {
 
 // ---------- Navegación ----------
 let vista = 'inicio', vistaAntes = 'inicio';
-const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo', 'Productos', 'Producto', 'Gastos', 'Numeros', 'Reparto'];
+const VISTAS = ['Entrar', 'Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo', 'Productos', 'Producto', 'Gastos', 'Numeros', 'Reparto'];
 function mostrar(v) {
   if (vista !== v && v === 'hablar') vistaAntes = vista;
   vista = v;
   for (const x of VISTAS) $('#v' + x).hidden = x.toLowerCase() !== v;
-  $('#mic').hidden = v === 'hablar' || v === 'nota';
+  $('#mic').hidden = v === 'hablar' || v === 'nota' || v === 'entrar';
   if (tg) { if (v === 'inicio') tg.BackButton.hide(); else tg.BackButton.show(); }
   window.scrollTo(0, 0);
 }
@@ -1326,7 +1360,28 @@ $('#plata').addEventListener('click', async e => {
   }
 });
 
-irInicio();
+// Arranque: desde Telegram (con permiso del bot) o desde el navegador con usuario y clave
+async function arrancar() {
+  if (supa) {
+    try { const { data } = await supa.auth.getSession(); sesion = data.session; } catch (e) {}
+    supa.auth.onAuthStateChange((_e, s) => { sesion = s; });
+  }
+  if (!sesion && !TOKEN) { mostrar('entrar'); return; }
+  if (sesion) { $('#nubeEstado').hidden = false; $('#nubeEstado').innerHTML = `☁️ En la nube (${esc(sesion.user.email)}) · <button class="mini" style="height:24px;padding:0 8px;background:var(--fondo);color:var(--verde);border:1px solid var(--borde)" id="salirBtn">Salir</button>`; }
+  irInicio();
+}
+$('#entrarBtn').addEventListener('click', async () => {
+  const email = $('#entEmail').value.trim(), password = $('#entClave').value;
+  if (!email || !password) { $('#entMsg').textContent = 'Escribí tu email y tu clave.'; return; }
+  $('#entrarBtn').disabled = true; $('#entMsg').textContent = 'Entrando…';
+  const { data, error } = await supa.auth.signInWithPassword({ email, password });
+  $('#entrarBtn').disabled = false;
+  if (error) { $('#entMsg').textContent = /invalid/i.test(error.message) ? 'Email o clave incorrectos.' : error.message; return; }
+  sesion = data.session; $('#entMsg').textContent = ''; arrancar();
+});
+$('#entClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('#entrarBtn').click(); });
+document.addEventListener('click', async e => { if (e.target.id === 'salirBtn') { await supa.auth.signOut(); sesion = null; mostrar('entrar'); } });
+arrancar();
 </script>
 </body>
 </html>
