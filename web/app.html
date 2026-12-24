@@ -700,7 +700,8 @@ function bajar(f) {
 const puedeCompartir = f => { try { return !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
 async function compartirArchivo(f) {
   if (!puedeCompartir(f)) return false;
-  try { await navigator.share({ files: [f], title: f.titulo || f.name }); return true; }
+  // Solo el archivo, sin título ni texto: WhatsApp Business tomaba el título como si fuera un número de teléfono (24/12)
+  try { await navigator.share({ files: [f] }); return true; }
   catch (e) { if (e && e.name === 'AbortError') return true; throw e; }
 }
 function telWsp(t) { const d = String(t || '').replace(/\D/g, ''); return d.length >= 10 ? d : ''; }
