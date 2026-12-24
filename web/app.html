@@ -231,6 +231,8 @@
   .listo .grande { font-size: 20px; font-weight: 700; margin: 4px 0; }
   #aviso { position: fixed; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: var(--texto); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; z-index: 30; }
 </style>
+<link rel="manifest" href="app.webmanifest">
+<meta name="theme-color" content="#5A2410">
 </head>
 <body>
 <div class="app">
@@ -381,6 +383,7 @@
     </div>
   </section>
 <button id="mic" aria-label="Hablarle al bot"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+<button id="pantallaBtn" aria-label="Pantalla completa" title="Pantalla completa" hidden style="position:fixed;top:8px;right:8px;z-index:40;width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:rgba(90,36,16,.75);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0"><svg id="pantallaIco" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <div id="aviso" hidden role="status"></div>
 
 <script>
@@ -1646,6 +1649,22 @@ $('#entrarBtn').addEventListener('click', async () => {
 });
 $('#entClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('#entrarBtn').click(); });
 document.addEventListener('click', async e => { if (e.target.id === 'salirBtn') { await supa.auth.signOut(); sesion = null; mostrar('entrar'); } });
+
+// Pantalla completa (las dos flechitas): solo en el navegador, no adentro de Telegram (24/12)
+(function () {
+  const b = $('#pantallaBtn'), el = document.documentElement;
+  const pedir = el.requestFullscreen || el.webkitRequestFullscreen;
+  const salir = document.exitFullscreen || document.webkitExitFullscreen;
+  const activa = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (!pedir || enTelegram || matchMedia('(display-mode: standalone)').matches) return;
+  b.hidden = false;
+  const pintar = () => {
+    $('#pantallaIco').innerHTML = activa() ? '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';
+    b.title = b.ariaLabel = activa() ? 'Salir de pantalla completa' : 'Pantalla completa';
+  };
+  b.addEventListener('click', async () => { try { activa() ? await salir.call(document) : await pedir.call(el); } catch (e) { aviso('Este navegador no deja usar pantalla completa.', 4000); } });
+  document.addEventListener('fullscreenchange', pintar); document.addEventListener('webkitfullscreenchange', pintar);
+})();
 arrancar();
 </script>
 </body>
