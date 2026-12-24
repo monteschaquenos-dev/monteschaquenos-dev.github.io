@@ -660,13 +660,13 @@ function pintarHecha() {
   const items = H.items.map(i => `<div class="ren"><div class="txt"><div class="p">${cantTxt(i.cantidad)} ${esc(i.descripcion)}</div></div><div class="s">${plata(i.subtotal)}</div></div>`).join('');
   $('#hecha').innerHTML =
     (H.recien ? `<section class="listo"><p>${H.sumada ? 'Sumado a la nota' : 'Nota hecha'}</p><p class="grande">${plata(H.total)}</p><p>Queda a cobrar hasta que marques cómo te pagó.</p></section>` : '') +
-    `<section class="caja"><h3 style="color:#3F473D">PRODUCTOS</h3>${items}<div class="total" style="padding-top:10px"><span>Total</span><b style="font-size:20px">${plata(H.total)}</b></div>` +
-    (H.pagado > 0.5 ? `<div class="gana" style="color:var(--suave)">Cobrado ${plata(H.pagado)} · debe ${plata(saldo)}</div>` : '') + '</section>' +
     `<section class="caja" style="display:flex;flex-direction:column;gap:8px"><h3 style="color:#3F473D;margin:0">MANDÁRSELA AL CLIENTE</h3>` +
     `<div class="grilla g2"><button class="btn verde" data-wsp="jpg">📤 Compartir la foto</button><button class="btn verde" data-wsp="pdf">📤 Compartir el PDF</button></div>` +
     `<div class="grilla g2"><button class="btn" data-ver="jpg">Ver la foto</button><button class="btn" data-ver="pdf">Ver el PDF</button></div>` +
     `<div class="grilla g2"><button class="btn" data-enviar="jpg" style="font-size:13px">Foto al chat del bot</button><button class="btn" data-enviar="pdf" style="font-size:13px">PDF al chat del bot</button></div>` +
     `<div class="m" style="font-size:12px;color:var(--suave)">"Compartir" abre la lista de apps del teléfono (WhatsApp, Telegram, Drive…): elegís WhatsApp y después el cliente. "Ver" la abre para mirarla o guardarla. La factura de ARCA, por ahora desde el bot.</div></section>` +
+    `<section class="caja"><h3 style="color:#3F473D">PRODUCTOS</h3>${items}<div class="total" style="padding-top:10px"><span>Total</span><b style="font-size:20px">${plata(H.total)}</b></div>` +
+    (H.pagado > 0.5 ? `<div class="gana" style="color:var(--suave)">Cobrado ${plata(H.pagado)} · debe ${plata(saldo)}</div>` : '') + '</section>' +
     `<section class="caja" style="display:flex;flex-direction:column;gap:10px"><h3 style="color:#3F473D;margin:0">ENTREGA Y COBRO</h3>` +
     (H.entregada ? '<div class="chip ok" style="align-self:flex-start">Entregada</div>' : '<button class="btn negro" id="entregar">Marcar entregada</button>') +
     (saldo > 0.5 ? `<div class="grilla g4">${['efectivo', 'transferencia', 'mercado pago', 'a cuenta'].map(f =>
