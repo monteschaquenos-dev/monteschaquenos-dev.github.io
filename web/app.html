@@ -437,8 +437,16 @@ async function alBot(tipo, datos = {}, alEsperar, tope = 60000) {
 // ---------- Navegación ----------
 let vista = 'inicio', vistaAntes = 'inicio';
 const VISTAS = ['Entrar', 'Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo', 'Productos', 'Producto', 'Gastos', 'Numeros', 'Reparto'];
+// 23/12 (Víctor: "cuando entro a una página y quiero volver, sale de la app"): cada pantalla deja su paso en el
+// historial del navegador, así el "atrás" del navegador o del teléfono vuelve a la pantalla anterior de la app en vez
+// de salir. Volver a Inicio borra esos pasos.
+let pasos = 0, ignorarPop = 0, desdeHistorial = false;
 function mostrar(v) {
   if (vista !== v && v === 'hablar') vistaAntes = vista;
+  if (!desdeHistorial && vista !== v) {
+    if (v === 'inicio' || v === 'entrar') { if (pasos > 0) { ignorarPop++; history.go(-pasos); pasos = 0; } }
+    else { try { history.pushState({ v }, '', '#' + v); pasos++; } catch (e) {} }
+  }
   vista = v;
   for (const x of VISTAS) $('#v' + x).hidden = x.toLowerCase() !== v;
   $('#mic').hidden = v === 'hablar' || v === 'nota' || v === 'entrar';
@@ -473,8 +481,35 @@ document.addEventListener('click', e => {
   else if (d === 'reparto') { mostrar('reparto'); cargarReparto(false); }
   else if (d === 'productos') { mostrar('productos'); pintarProductos(); cargarAgotados(); }
 });
-document.addEventListener('click', e => { if (e.target.closest('[data-volver]')) volver(); });
-if (tg) tg.BackButton.onClick(volver);
+// "‹ Volver" de la app: retrocede en el historial (y el historial llama a volver)
+function atras() { if (pasos > 0) history.back(); else volver(); }
+window.addEventListener('popstate', () => {
+  if (ignorarPop) { ignorarPop--; return; }
+  pasos = Math.max(0, pasos - 1);
+  desdeHistorial = true;
+  try { irA((history.state && history.state.v) || 'inicio'); } finally { desdeHistorial = false; }
+});
+// Mostrar una pantalla al volver por el historial (con sus datos al día)
+function irA(v) {
+  if (v === 'inicio') return irInicio();
+  if (v === 'lista' || v === 'nota' || v === 'hecha') { mostrar('lista'); return cargarLista(); }
+  if (v === 'pedidos') { mostrar('pedidos'); return cargarPedidos(); }
+  if (v === 'compras') { mostrar('compras'); return cargarCompras(); }
+  if (v === 'plata') { mostrar('plata'); return cargarPlata(); }
+  if (v === 'clientes') { mostrar('clientes'); return cargarClientesCC(); }
+  if (v === 'ficha' && fichaId) return abrirFicha(fichaId);
+  if (v === 'productos') { mostrar('productos'); return pintarProductos(); }
+  if (v === 'producto' && prodId) return abrirProducto(prodId);
+  if (v === 'gastos') { mostrar('gastos'); return cargarGastos(); }
+  if (v === 'numeros') { mostrar('numeros'); return cargarNumeros(); }
+  if (v === 'reparto') { mostrar('reparto'); return RP ? pintarReparto() : cargarReparto(false); }
+  if (v === 'todo') { mostrar('todo'); return cargarTodo(); }
+  if (v === 'hablar') return abrirHablar();
+  if (v === 'nuevo') return mostrar('nuevo');
+  return irInicio();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-volver]')) atras(); });
+if (tg) tg.BackButton.onClick(atras);
 
 // ---------- Lista ----------
 let pestana = 'facturar', clientes = [], facturadas = [];
