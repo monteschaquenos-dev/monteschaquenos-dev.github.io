@@ -146,6 +146,43 @@
   .espera { display: inline-block; width: 18px; height: 18px; border: 3px solid var(--linea); border-top-color: var(--verde); border-radius: 50%; animation: gira .8s linear infinite; vertical-align: -4px; margin-right: 8px; }
   @keyframes gira { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .espera { animation: none; } }
+  /* 23/12 (Víctor: "el diseño lo veo muy simple, me gustaría ponerle más color"): cada sección con su color, todos
+     sacados de la madera y la tierra del logo (quebracho, miel, oliva, arcilla), y la madera con veta en el encabezado. */
+  body { background: radial-gradient(1200px 600px at 10% -10%, #FBE3C4 0%, transparent 60%), radial-gradient(900px 500px at 110% 10%, #F3D9CF 0%, transparent 55%), var(--fondo); background-attachment: fixed; }
+  header, .portada { background: repeating-linear-gradient(100deg, rgba(255,255,255,.035) 0 3px, transparent 3px 11px), linear-gradient(135deg, #6E2C14 0%, #5A2410 55%, #431A0B 100%); }
+  .repisa { background: repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 2px, transparent 2px 18px), linear-gradient(180deg, #D79B5A, #B9773A); }
+  .plan { border-top: 5px solid var(--madera); background: linear-gradient(180deg, #FFF8EE 0%, #FFFFFF 60%); }
+  .plan .t { color: var(--verde); font-weight: 700; letter-spacing: .06em; }
+  .grupo > .cab { background: linear-gradient(90deg, #FBE7CC, #FBF5EC); color: #7A3A12; }
+  .num { border-left: 5px solid var(--madera); }
+  .num .t { color: #7A3A12; }
+  .menu button.grande { background: linear-gradient(120deg, #B5391C 0%, #9B2F17 45%, #7A2412 100%); box-shadow: 0 6px 18px #9b2f1740; }
+  .menu button:not(.grande) { --c1: #FBE7CC; --c2: #9B2F17; background: linear-gradient(155deg, var(--c1) 0%, color-mix(in srgb, var(--c1) 55%, #FFFFFF) 100%); border: 1px solid color-mix(in srgb, var(--c2) 22%, transparent); }
+  .menu button:not(.grande) svg { background: #FFFFFFB3; border-radius: 14px; padding: 4px; box-shadow: 0 2px 6px color-mix(in srgb, var(--c2) 25%, transparent); }
+  .menu button:not(.grande) { color: color-mix(in srgb, var(--c2) 75%, #2E1F16); }
+  .menu button[data-ir="pedidos"]   { --c1: #FCE3C2; --c2: #B8641A; }
+  .menu button[data-ir="compras"]   { --c1: #E3EBCF; --c2: #4F6B2F; }
+  .menu button[data-ir="plata"]     { --c1: #FBEFC4; --c2: #8A6512; }
+  .menu button[data-ir="facturadas"]{ --c1: #F6DCD2; --c2: #9B2F17; }
+  .menu button[data-ir="clientes"]  { --c1: #F3DDE3; --c2: #8C3A50; }
+  .menu button[data-ir="productos"] { --c1: #F1E2CC; --c2: #7A4A1E; }
+  .menu button[data-ir="gastos"]    { --c1: #F9DCC9; --c2: #A4441F; }
+  .menu button[data-ir="numeros"]   { --c1: #DCEADF; --c2: #2F6B4A; }
+  .menu button[data-ir="reparto"]   { --c1: #DDE6EC; --c2: #3D5A6E; }
+  .menu button[data-ir="todo"]      { --c1: #EFE5DA; --c2: #5A2410; }
+  .chip.ok { background: #DFF0E2; }
+  /* El color de cada sección también en su pantalla: una franja bajo el encabezado */
+  #vPedidos header, #vNuevo header { box-shadow: inset 0 -6px 0 #D9893A; }
+  #vCompras header { box-shadow: inset 0 -6px 0 #7E9A4E; }
+  #vPlata header { box-shadow: inset 0 -6px 0 #D4A63A; }
+  #vLista header, #vNota header, #vHecha header { box-shadow: inset 0 -6px 0 #C8553A; }
+  #vClientes header, #vFicha header { box-shadow: inset 0 -6px 0 #B9637A; }
+  #vProductos header, #vProducto header { box-shadow: inset 0 -6px 0 #B07A44; }
+  #vGastos header { box-shadow: inset 0 -6px 0 #CF6A3E; }
+  #vNumeros header { box-shadow: inset 0 -6px 0 #4F9A72; }
+  #vReparto header { box-shadow: inset 0 -6px 0 #5F84A0; }
+  #vTodo header, #vHablar header { box-shadow: inset 0 -6px 0 var(--madera); }
+
   /* 23/12 (Víctor: "en la laptop no debería tener una estética que ocupe toda la pantalla"): en pantallas anchas la app
      usa todo el ancho. Encabezados de borde a borde, el contenido hasta 1200 px, y las tarjetas en columnas. */
   @media (min-width: 900px) {
