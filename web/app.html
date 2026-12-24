@@ -672,7 +672,7 @@ async function abrirHecha(id, extra = {}) {
     forma = null;
     pintarHecha();
     // La foto se va armando de antemano: así "Mandar por WhatsApp" abre Compartir al toque (solo en la nube)
-    if (sesion) archivoNota(id, 'jpg').then(() => archivoNota(id, 'pdf')).catch(() => {});
+    if (sesion) archivoNota(id, 'jpg').then(() => archivoNota(id, 'pdf')).then(() => (H.recibos || [])[0] && archivoRecibo(H.recibos[0].id)).catch(() => {});
   } catch (e) { $('#hecha').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
 }
 
@@ -697,6 +697,8 @@ function pintarHecha() {
       (forma === 'a cuenta' ? '<div class="m" style="font-size:13px;color:var(--suave)">Queda en su cuenta corriente. No hace falta guardar nada.</div>' : '')
       : '<div class="chip ok" style="align-self:flex-start">Cobrada</div>') +
     '</section>' +
+    ((H.recibos || []).length ? `<section class="caja" style="display:flex;flex-direction:column;gap:8px"><h3 style="color:#3F473D;margin:0">${H.recibos.length > 1 ? 'RECIBOS' : 'RECIBO'}</h3>` +
+      H.recibos.map(r => `<div style="font-size:14px">N° ${String(r.id).padStart(4, '0')} · ${fechaCorta(r.fecha)} · ${plata(r.monto)} (${esc(r.forma || '')})</div>${botonesRecibo(r.id)}`).join('') + '</section>' : '') +
     (H.pagado > 0.5 ? '' : '<button class="btn" style="color:var(--rojo)" id="anularNota">Anular esta nota</button>') +
     '<button class="btn" data-volver>Volver a la lista</button>';
 }
@@ -710,9 +712,63 @@ async function archivoNota(id, formato) {
   const r = await alBot('factura_archivo', { id, formato });
   const bytes = Uint8Array.from(atob(r.base64), c => c.charCodeAt(0));
   const f = new File([bytes], r.nombre, { type: r.tipo });
-  f.titulo = r.titulo; f.telefono = r.telefono;
+  f.titulo = r.titulo; f.telefono = r.telefono; f.abrir = 'nota=' + id;
   archivos.set(k, f);
   return f;
+}
+// El recibo de un cobro en PDF (24/12, Víctor: que se haga, se vea y se mande desde la app, sin pasar por Telegram)
+async function archivoRecibo(id) {
+  const k = 'recibo:' + id;
+  if (archivos.has(k)) return archivos.get(k);
+  const r = await alBot('app_recibo_archivo', { id });
+  const f = new File([Uint8Array.from(atob(r.base64), c => c.charCodeAt(0))], r.nombre, { type: r.tipo });
+  f.titulo = r.titulo; f.abrir = 'recibo=' + id;
+  archivos.set(k, f);
+  return f;
+}
+const botonesRecibo = id => `<div class="grilla g2"><button class="btn verde" data-rcomp="${id}">📤 Compartir</button><button class="btn" data-rver="${id}">Ver el recibo</button></div>`;
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-rcomp], [data-rver]'); if (!b) return;
+  const id = Number(b.dataset.rcomp || b.dataset.rver), t = b.dataset.texto || b.textContent;
+  b.dataset.texto = t;
+  if (b.dataset.rcomp && enTelegram && !navigator.canShare) { abrirEnChrome('recibo=' + id); return; }
+  const listo = archivos.has('recibo:' + id);
+  b.disabled = true;
+  if (!listo) b.innerHTML = '<span class="espera"></span>Armando el recibo…';
+  try {
+    const f = await archivoRecibo(id);
+    if (b.dataset.rver) verArchivo(f);
+    else if (puedeCompartir(f)) {
+      try { await compartirArchivo(f); }
+      catch (err) {
+        // Si tardó en armarse, el teléfono pide otro toque para abrir Compartir
+        if (!listo) { b.disabled = false; b.textContent = '📤 Listo: tocá para compartir'; return; }
+        throw err;
+      }
+    } else if (enTelegram) abrirEnChrome(f.abrir);
+    else { bajar(f); aviso('Este navegador no tiene "Compartir": te guardé el recibo para que lo adjuntes en WhatsApp con el clip (📎).', 8000); }
+  } catch (err) { aviso(err.message, 6000); }
+  b.disabled = false; b.textContent = t;
+});
+// El PDF dibujado en la pantalla: Chrome en el teléfono no muestra un PDF adentro de una página (24/12)
+let pdfjs = null;
+async function dibujarPdf(f, caja) {
+  const base = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+  if (!pdfjs) {
+    const m = await import(base + 'legacy/build/pdf.min.mjs');
+    m.GlobalWorkerOptions.workerSrc = base + 'legacy/build/pdf.worker.min.mjs';
+    pdfjs = m;
+  }
+  const doc = await pdfjs.getDocument({ data: await f.arrayBuffer(), standardFontDataUrl: base + 'standard_fonts/' }).promise;
+  const hojas = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const p = await doc.getPage(i), v = p.getViewport({ scale: 2 });
+    const c = document.createElement('canvas'); c.width = v.width; c.height = v.height;
+    c.style.cssText = 'display:block;width:100%;border-radius:12px;background:#fff;margin-bottom:10px';
+    await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+    hojas.push(c);
+  }
+  caja.replaceChildren(...hojas);
 }
 function bajar(f) {
   const u = URL.createObjectURL(f); const a = document.createElement('a');
@@ -728,10 +784,10 @@ async function compartirArchivo(f) {
 }
 // Adentro de Telegram no se pueden compartir archivos: se abre la misma nota en Chrome (24/12)
 const enTelegram = !!(tg && tg.initData);
-function abrirEnChrome(id) {
-  const u = location.origin + location.pathname + '?nota=' + encodeURIComponent(id);
+function abrirEnChrome(que) { // 'nota=N' o 'recibo=N'
+  const u = location.origin + location.pathname + '?' + que;
   try { tg.openLink(u, { try_browser: 'chrome' }); } catch (e) { tg.openLink(u); }
-  aviso('Telegram no deja compartir archivos. Te abro la nota en Chrome: tocá "Compartir la foto" ahí y elegí WhatsApp. (La primera vez te pide tu email y clave.)', 10000);
+  aviso('Telegram no deja compartir archivos. Te lo abro en Chrome: tocá "Compartir" ahí y elegí WhatsApp. (La primera vez te pide tu email y clave.)', 10000);
 }
 function telWsp(t) { const d = String(t || '').replace(/\D/g, ''); return d.length >= 10 ? d : ''; }
 function verArchivo(f) {
@@ -742,17 +798,22 @@ function verArchivo(f) {
   const esPdf = f.type === 'application/pdf';
   v.innerHTML = `<div style="display:flex;gap:8px;width:100%;max-width:820px;flex-wrap:wrap">` +
     (puedeCompartir(f) ? '<button class="btn verde" data-vcomp style="flex:1;min-width:140px">Compartir / abrir con…</button>'
-      : enTelegram && H ? '<button class="btn verde" data-vchrome style="flex:1;min-width:140px">Abrir en Chrome para compartir</button>' : '') +
+      : enTelegram && f.abrir ? '<button class="btn verde" data-vchrome style="flex:1;min-width:140px">Abrir en Chrome para compartir</button>' : '') +
     `<button class="btn" data-vbajar style="flex:1;min-width:120px">Guardar</button><button class="btn" data-vcerrar style="flex:0 0 110px">Cerrar</button></div>` +
-    (esPdf ? `<iframe src="${u}" title="${esc(f.name)}" style="width:100%;max-width:820px;flex:1;min-height:70vh;border:0;border-radius:12px;background:#fff"></iframe>` +
-      '<div style="color:#F2D3B5;font-size:13px;text-align:center">Si el PDF no se ve acá (pasa en algunos teléfonos), tocá "Guardar" y abrilo con tu lector de PDF.</div>'
+    (esPdf ? `<div data-hojas style="width:100%;max-width:820px;color:#F2D3B5;text-align:center"><span class="espera"></span>Abriendo el PDF…</div>`
       : `<img src="${u}" alt="${esc(f.titulo || f.name)}" style="max-width:100%;max-width:min(100%,820px);border-radius:12px;background:#fff">`);
   document.body.appendChild(v);
+  // Si no se puede dibujar (sin señal para bajar el lector), queda el visor del navegador
+  if (esPdf) dibujarPdf(f, v.querySelector('[data-hojas]')).catch(() => {
+    const caja = v.querySelector('[data-hojas]'); if (!caja) return;
+    caja.innerHTML = `<iframe src="${u}" title="${esc(f.name)}" style="width:100%;height:75vh;border:0;border-radius:12px;background:#fff"></iframe>` +
+      '<div style="font-size:13px">Si el PDF no se ve acá, tocá "Guardar" y abrilo con tu lector de PDF.</div>';
+  });
   v.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.vcerrar !== undefined) { v.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
     else if (b.dataset.vbajar !== undefined) bajar(f);
-    else if (b.dataset.vchrome !== undefined) abrirEnChrome(H.id);
+    else if (b.dataset.vchrome !== undefined) abrirEnChrome(f.abrir);
     else if (b.dataset.vcomp !== undefined) { try { await compartirArchivo(f); } catch (err) { aviso('No se pudo abrir Compartir: ' + err.message, 5000); } }
   });
 }
@@ -765,7 +826,7 @@ $('#hecha').addEventListener('click', async e => {
     return;
   }
   if (b.dataset.wsp) {
-    if (enTelegram && !navigator.canShare) { abrirEnChrome(H.id); return; }
+    if (enTelegram && !navigator.canShare) { abrirEnChrome('nota=' + H.id); return; }
     const t = b.textContent; b.disabled = true;
     const k = H.id + ':' + b.dataset.wsp;
     if (!archivos.has(k)) b.innerHTML = `<span class="espera"></span>Armando ${b.dataset.wsp === 'pdf' ? 'el PDF' : 'la foto'}…`;
@@ -781,7 +842,7 @@ $('#hecha').addEventListener('click', async e => {
         }
       } else {
         // Sin "Compartir": desde Telegram se abre en Chrome; en la compu se guarda el archivo (no se abre el chat sin la foto)
-        if (enTelegram) { abrirEnChrome(H.id); b.disabled = false; b.textContent = t; return; }
+        if (enTelegram) { abrirEnChrome('nota=' + H.id); b.disabled = false; b.textContent = t; return; }
         bajar(f);
         aviso('Este navegador no tiene "Compartir": te guardé el archivo para que lo adjuntes en WhatsApp con el clip (📎).', 8000);
       }
@@ -819,7 +880,8 @@ $('#hecha').addEventListener('click', async e => {
       const r = await alBot('cobrar_factura', { id: H.id, forma, monto });
       vibrar('success');
       aviso(r.saldoCliente > 0.5 ? `Cobro guardado. Todavía te debe ${plata(r.saldoCliente)}.` : 'Cobro guardado. Quedó al día.', 5000);
-      H.pagado += monto; forma = null; pintarHecha();
+      H.pagado += monto; if (r.recibo) { H.recibos = [{ id: r.recibo, fecha: new Date(), monto, forma }, ...(H.recibos || [])]; archivoRecibo(r.recibo).catch(() => {}); }
+      forma = null; pintarHecha();
     } catch (err) { aviso(err.message, 6000); b.disabled = false; b.textContent = 'Guardar el cobro'; }
   }
 });
@@ -1247,6 +1309,7 @@ $('#grabar').addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- Clientes ----------
 let CC = [], cfiltro = 'todos', fichaId = null, FI = null, cobrando = false, editando = null;
+let cobroHecho = null; // el cobro recién guardado: { id, monto, saldo, sinEntregar }
 async function cargarClientesCC() {
   $('#clientesCC').innerHTML = cargando('Pidiéndole los clientes al bot…');
   try { CC = (await alBot('app_clientes_cc')).clientes || []; pintarCC(); }
@@ -1268,7 +1331,8 @@ $('#buscarCC').addEventListener('input', pintarCC);
 $('#cliFiltro').addEventListener('click', e => { const b = e.target.closest('[data-cf]'); if (!b) return; cfiltro = b.dataset.cf; document.querySelectorAll('#cliFiltro button').forEach(x => x.classList.toggle('sel', x === b)); pintarCC(); });
 $('#clientesCC').addEventListener('click', e => { const b = e.target.closest('[data-ficha]'); if (b) abrirFicha(Number(b.dataset.ficha)); });
 
-async function abrirFicha(id) {
+async function abrirFicha(id, cobro = null) {
+  cobroHecho = cobro;
   fichaId = id; cobrando = false; editando = null;
   mostrar('ficha');
   const c0 = CC.find(x => x.id === id);
@@ -1285,17 +1349,21 @@ function pintarFicha() {
   const formas = ['efectivo', 'transferencia', 'mercado pago'];
   const cobro = cobrando ? `<div class="it" style="gap:8px"><span class="nom">Anotar un cobro</span><input class="campo" id="cobMonto" inputmode="decimal" placeholder="Monto" value="${Math.round(FI.saldo)}">` +
     `<div class="grilla g4" style="grid-template-columns:repeat(3,minmax(0,1fr))">${formas.map((f, i) => `<button class="btn ${i ? '' : 'sel'}" data-forma="${f}">${f === 'mercado pago' ? 'M. Pago' : f.charAt(0).toUpperCase() + f.slice(1)}</button>`).join('')}</div>` +
-    `<div class="det">Se descuenta de las facturas más viejas primero. El recibo te llega al chat.</div><div class="dos"><button class="btn" data-nocobrar>Cancelar</button><button class="btn verde" data-confcobrar>Guardar cobro</button></div></div>` : '';
+    `<div class="det">Se descuenta de las facturas más viejas primero. Al guardarlo te queda el recibo para mandárselo.</div><div class="dos"><button class="btn" data-nocobrar>Cancelar</button><button class="btn verde" data-confcobrar>Guardar cobro</button></div></div>` : '';
   const dato = (campo, etiqueta, valor) => editando === campo
     ? `<div class="it" style="gap:8px"><span class="det">${etiqueta}</span><input class="campo" id="editValor" value="${esc(valor || '')}"><div class="dos"><button class="btn" data-noedit>Cancelar</button><button class="btn verde" data-guardar="${campo}">Guardar</button></div></div>`
     : `<div class="monto2"><span><span style="color:var(--suave);font-size:12px;display:block">${etiqueta}</span>${esc(valor || '—')}</span><button class="mini" style="background:var(--fondo);color:var(--verde);border:1px solid var(--borde)" data-editar="${campo}">Cambiar</button></div>`;
-  const L = FI.lista;
+  const L = FI.lista, CH = cobroHecho;
   $('#ficha').innerHTML =
+    (CH ? `<section class="listo" style="display:flex;flex-direction:column;gap:10px"><div><p>Cobro guardado</p><p class="grande">${plata(CH.monto)}</p><p>Recibo N° ${String(CH.id).padStart(4, '0')} · ${CH.saldo > 0.5 ? `todavía debe ${plata(CH.saldo)}` : 'quedó al día'}</p></div>${botonesRecibo(CH.id)}</section>` +
+      ((CH.sinEntregar || []).length ? `<section class="grupo"><div class="cab">¿YA SE LO ENTREGASTE?</div><div class="it"><span class="det">Pagó, pero esto figura sin entregar: ${esc(CH.sinEntregar.map(x => `${cantTxt(x.cantidad)} ${x.producto}`).join(', '))}</span></div>` +
+        `<div class="it"><div class="dos"><button class="btn verde" data-yaentregado>Sí, ya está</button><button class="btn" data-noentregado>Todavía no</button></div></div></section>` : '') : '') +
     `<section class="grupo"><div class="cab">CUENTA CORRIENTE</div>` +
       `<div class="monto2"><span>${FI.saldo > 0.5 ? 'Te debe' : 'Está al día'}</span><b style="font-size:20px;color:${FI.saldo > 0.5 ? 'var(--rojo)' : '#17553A'}">${plata(FI.saldo)}</b></div>` +
       FI.notas.map(n => `<div class="monto2"><span>Nota N° ${String(n.id).padStart(4, '0')} <span style="color:var(--suave);font-size:12px">${fechaCorta(n.fecha)} · de ${plata(n.total)}</span></span><b>${plata(n.saldo)}</b></div>`).join('') +
       (cobro || `<div class="it"><div class="dos">${FI.saldo > 0.5 ? '<button class="btn verde" data-cobrar>Anotar cobro</button>' : '<span></span>'}<button class="btn" data-cmd="/estadocuenta ${esc(c.nombre)}">Estado de cuenta PDF</button></div></div>`) +
-      (FI.pagos.length ? `<div class="it"><span class="det">Últimos cobros: ${FI.pagos.map(p => `${fechaCorta(p.fecha)} ${plata(p.monto)} (${esc(p.forma || '')})`).join(' · ')}</span></div>` : '') +
+      (FI.pagos.length ? `<div class="it"><span class="det">Últimos cobros</span></div>` + FI.pagos.map(p => `<div class="monto2"><span>${plata(p.monto)} <span style="color:var(--suave);font-size:12px">${fechaCorta(p.fecha)} · ${esc(p.forma || '')}</span></span>` +
+        (p.recibo ? `<button class="mini" style="background:var(--fondo);color:var(--verde);border:1px solid var(--borde)" data-rver="${p.recibo}">Ver recibo</button>` : '') + '</div>').join('') : '') +
     `</section>` +
     `<section class="grupo"><div class="cab">PEDIDOS SIN ENTREGAR</div>` +
       (FI.pendientes.length ? FI.pendientes.map(p => `<div class="monto2"><span>${esc(p.producto)}</span><b>${cantTxt(p.cant)}</b></div>`).join('') +
@@ -1320,8 +1388,18 @@ $('#ficha').addEventListener('click', async e => {
     const monto = num($('#cobMonto').value), forma = ($('#ficha [data-forma].sel') || {}).dataset?.forma || 'efectivo';
     if (!(monto > 0)) return aviso('Escribí cuánto te pagó.');
     b.disabled = true; b.textContent = 'Guardando…';
-    try { const r = await alBot('app_cobrar_cliente', { clienteId: c.id, monto, forma }); vibrar('success'); aviso(r.saldo > 0.5 ? `Cobro guardado. Todavía debe ${plata(r.saldo)}.` : `Cobro guardado. ${c.nombre} quedó al día.`, 5000); abrirFicha(c.id); }
+    try { const r = await alBot('app_cobrar_cliente', { clienteId: c.id, monto, forma }); vibrar('success'); aviso('Cobro guardado.'); archivoRecibo(r.recibo).catch(() => {});
+      abrirFicha(c.id, { id: r.recibo, monto, saldo: r.saldo, sinEntregar: r.sinEntregar || [] }); }
     catch (err) { aviso(err.message, 6000); b.disabled = false; b.textContent = 'Guardar cobro'; }
+    return;
+  }
+  if (b.dataset.noentregado !== undefined) { cobroHecho.sinEntregar = []; pintarFicha(); return; }
+  if (b.dataset.yaentregado !== undefined) {
+    b.disabled = true; b.innerHTML = '<span class="espera"></span>Marcando…';
+    try {
+      for (const id of new Set(cobroHecho.sinEntregar.map(x => x.nota))) await alBot('entregar_factura', { id });
+      vibrar('success'); aviso('Listo, quedó entregado.'); abrirFicha(c.id, { ...cobroHecho, sinEntregar: [] });
+    } catch (err) { aviso(err.message, 6000); b.disabled = false; b.textContent = 'Sí, ya está'; }
     return;
   }
   if (b.dataset.cmd) { abrirHablar(); decirAlBot({ texto: b.dataset.cmd }, b.dataset.cmd); return; }
@@ -1788,6 +1866,12 @@ async function arrancar() {
   if (!sesion && !TOKEN) { mostrar('entrar'); return; }
   if (sesion) { $('#nubeEstado').hidden = false; $('#nubeEstado').innerHTML = `☁️ En la nube (${esc(sesion.user.email)}) · <button class="mini" style="height:24px;padding:0 8px;background:var(--fondo);color:var(--verde);border:1px solid var(--borde)" id="salirBtn">Salir</button>`; }
   irInicio();
+  // Viene de Telegram con "?recibo=N": muestra ese recibo para compartirlo
+  const reciboQ = Number(q.get('recibo'));
+  if (reciboQ > 0) {
+    q.delete('recibo'); try { history.replaceState(history.state, '', location.pathname); } catch (e) {}
+    archivoRecibo(reciboQ).then(verArchivo).catch(e => aviso(e.message, 6000));
+  }
   // Viene de Telegram con "?nota=N": abre esa nota para compartirla
   const notaQ = Number(q.get('nota'));
   if (notaQ > 0) { q.delete('nota'); try { history.replaceState(history.state, '', location.pathname); } catch (e) {} abrirHecha(notaQ); }
