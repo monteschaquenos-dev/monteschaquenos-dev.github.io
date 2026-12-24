@@ -159,6 +159,7 @@
         <button data-ir="clientes"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="14" r="7" fill="#C98B4B"/><path d="M6 36c1-8 7-12 14-12s13 4 14 12z" fill="#F2C47A"/></svg>Clientes</button>
         <button data-ir="productos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 12l12-6 12 6v16l-12 6-12-6z" fill="#F2C47A"/><path d="M8 12l12 6 12-6M20 18v16" stroke="#9B2F17" stroke-width="2.5" fill="none"/></svg>Productos</button>
         <button data-ir="gastos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="22" width="6" height="12" rx="1.5" fill="#C98B4B"/><rect x="17" y="14" width="6" height="20" rx="1.5" fill="#9B2F17"/><rect x="28" y="8" width="6" height="26" rx="1.5" fill="#F2C47A"/></svg>Gastos</button>
+        <button data-ir="numeros"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 32l9-10 7 6 13-16" stroke="#9B2F17" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="12" r="4" fill="#C98B4B"/></svg>Números</button>
         <button data-ir="todo"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="3" fill="#F2C47A"/><rect x="22" y="5" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="5" y="22" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="22" y="22" width="13" height="13" rx="3" fill="#9B2F17"/></svg>Todas las funciones</button>
       </div>
     </main>
@@ -205,6 +206,13 @@
     <header><button class="volver" data-inicio>‹ Inicio</button><h1>Gastos</h1><p class="sub" id="gasSub"></p></header>
     <div class="pestanas" id="gasPer" style="overflow-x:auto"><button class="sel" data-per="mes">Este mes</button><button data-per="semana">Esta semana</button><button data-per="pasado">Mes pasado</button><button data-per="30">30 días</button></div>
     <main id="gastos"></main>
+  </section>
+
+  <!-- Números -->
+  <section id="vNumeros" hidden>
+    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Números</h1><p class="sub" id="numSub"></p></header>
+    <div class="pestanas" id="numPer" style="overflow-x:auto"><button data-np="hoy">Hoy</button><button data-np="semana">Esta semana</button><button class="sel" data-np="mes">Este mes</button><button data-np="pasado">Mes pasado</button></div>
+    <main id="numeros"></main>
   </section>
 
   <!-- Todas las funciones del bot -->
@@ -307,7 +315,7 @@ async function alBot(tipo, datos = {}, alEsperar, tope = 60000) {
 
 // ---------- Navegación ----------
 let vista = 'inicio', vistaAntes = 'inicio';
-const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo', 'Productos', 'Producto', 'Gastos'];
+const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo', 'Productos', 'Producto', 'Gastos', 'Numeros'];
 function mostrar(v) {
   if (vista !== v && v === 'hablar') vistaAntes = vista;
   vista = v;
@@ -324,7 +332,7 @@ function volver() {
   else if (vista === 'hablar') { const a = vistaAntes; if (a === 'pedidos') { mostrar('pedidos'); cargarPedidos(); } else if (a === 'plata') { mostrar('plata'); cargarPlata(); }
     else if (a === 'compras') { mostrar('compras'); cargarCompras(); } else if (a === 'ficha' && fichaId) { mostrar('ficha'); abrirFicha(fichaId); }
     else if (a === 'clientes') { mostrar('clientes'); cargarClientesCC(); } else if (a === 'productos') { mostrar('productos'); pintarProductos(); }
-    else if (a === 'gastos') { mostrar('gastos'); cargarGastos(); }
+    else if (a === 'gastos') { mostrar('gastos'); cargarGastos(); } else if (a === 'numeros') { mostrar('numeros'); cargarNumeros(); }
     else if (a === 'producto' && prodId) { mostrar('producto'); abrirProducto(prodId); } else if (a === 'todo') { mostrar('todo'); } else if (a === 'lista') { mostrar('lista'); cargarLista(); } else irInicio(); }
   else irInicio();
 }
@@ -340,6 +348,7 @@ document.addEventListener('click', e => {
   else if (d === 'clientes') { mostrar('clientes'); cargarClientesCC(); }
   else if (d === 'todo') { mostrar('todo'); cargarTodo(); }
   else if (d === 'gastos') { mostrar('gastos'); cargarGastos(); }
+  else if (d === 'numeros') { mostrar('numeros'); cargarNumeros(); }
   else if (d === 'productos') { mostrar('productos'); pintarProductos(); cargarAgotados(); }
 });
 document.addEventListener('click', e => { if (e.target.closest('[data-volver]')) volver(); });
@@ -1084,6 +1093,46 @@ $('#gastos').addEventListener('click', async e => {
     catch (err) { aviso(err.message, 6000); b.disabled = false; }
   }
 });
+
+// ---------- Números ----------
+let N = null, nper = 'mes';
+async function cargarNumeros() {
+  const r = nper === 'hoy' ? (() => { const h = isoAR(new Date()); return { desde: h, hasta: h, titulo: 'hoy' }; })() : rangoGastos(nper);
+  $('#numeros').innerHTML = cargando('Haciendo las cuentas…'); $('#numSub').textContent = '';
+  try { N = await alBot('app_numeros', { desde: r.desde, hasta: r.hasta }); N.titulo = r.titulo; pintarNumeros(); }
+  catch (e) { $('#numeros').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function pintarNumeros() {
+  const pct = (a, b) => b > 0 ? Math.round((a - b) / b * 100) : null;
+  const cmp = (a, b) => { const p = pct(a, b); return p === null ? '' : `<span style="font-size:12px;color:${p >= 0 ? '#17553A' : 'var(--rojo)'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}% vs antes</span>`; };
+  const margen = N.venta > 0 ? Math.round(N.ganancia / N.venta * 1000) / 10 : 0;
+  $('#numSub').textContent = `${N.titulo} · ${N.facturas} ${N.facturas === 1 ? 'factura' : 'facturas'}`;
+  const tarjeta = (t, v, extra) => `<div class="num"><span class="t">${t}</span><b>${plata(v)}</b>${extra || ''}</div>`;
+  let grafico = '';
+  if (N.porDia.length > 1) {
+    const max = Math.max(1, ...N.porDia.map(x => x.venta)), W = 320, H = 120, n = N.porDia.length, a = W / n, b = Math.max(3, Math.min(18, a * 0.6));
+    grafico = `<section class="grupo"><div class="cab">DÍA A DÍA · <span style="color:#C98B4B">■</span> VENDIDO · <span style="color:#9B2F17">■</span> GANANCIA</div><div class="it"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Venta y ganancia por día">` +
+      N.porDia.map((x, i) => { const cx = i * a + a / 2, hv = x.venta / max * (H - 22), hg = Math.max(0, x.ganancia) / max * (H - 22); const f = new Date(x.dia).toLocaleDateString('es-AR', { day: '2-digit', timeZone: 'UTC' });
+        return `<rect x="${cx - b / 2}" y="${H - 14 - hv}" width="${b}" height="${hv}" rx="2" fill="#C98B4B"><title>${f}: vendido ${plata(x.venta)}</title></rect><rect x="${cx - b / 2}" y="${H - 14 - hg}" width="${b}" height="${hg}" rx="2" fill="#9B2F17"><title>ganancia ${plata(x.ganancia)}</title></rect>` +
+          (n <= 16 || i % 2 === 0 ? `<text x="${cx}" y="${H - 2}" font-size="9" text-anchor="middle" fill="#6B5544">${f}</text>` : ''); }).join('') + '</svg></div></section>';
+  }
+  const tabla = (titulo, filas, cols) => filas.length ? `<section class="grupo"><div class="cab">${titulo}</div>${filas.map(cols).join('')}</section>` : '';
+  $('#numeros').innerHTML =
+    `<div class="dos">${tarjeta('VENDIDO', N.venta, cmp(N.venta, N.anterior.venta))}${tarjeta('GANANCIA', N.ganancia, `<span style="font-size:12px;color:var(--suave)">${String(margen).replace('.', ',')}% de lo vendido</span>${cmp(N.ganancia, N.anterior.ganancia)}`)}</div>` +
+    `<div class="dos">${tarjeta('GASTOS DEL NEGOCIO', N.gastosOperativos, '<span style="font-size:12px;color:var(--suave)">sin mercadería</span>')}${tarjeta('TE QUEDA', N.queda, '<span style="font-size:12px;color:var(--suave)">ganancia − gastos</span>')}</div>` +
+    `<section class="grupo"><div class="cab">LA PLATA</div><div class="monto2"><span>Cobrado</span><b>${plata(N.cobrado)}</b></div><div class="monto2"><span>Pagado a proveedores (mercadería)</span><b>${plata(N.compras)}</b></div><div class="monto2"><span>Gastos de la casa</span><b>${plata(N.personales)}</b></div>` +
+      (N.sinCosto > 0.5 ? `<div class="it"><span class="det">⚠️ ${plata(N.sinCosto)} vendidos sin costo cargado: no entran en la ganancia.</span></div>` : '') + '</section>' +
+    grafico +
+    tabla('CLIENTES QUE MÁS DEJARON', N.clientes, c => `<div class="monto2"><span>${esc(c.nombre)}<br><span style="color:var(--suave);font-size:12px">vendido ${plata(c.venta)}</span></span><b>${plata(c.ganancia)}</b></div>`) +
+    tabla('PRODUCTOS QUE MÁS DEJARON', N.productos, p => `<div class="monto2"><span>${esc(p.nombre)}<br><span style="color:var(--suave);font-size:12px">${cantTxt(p.cantidad)} · vendido ${plata(p.venta)}</span></span><b>${plata(p.ganancia)}</b></div>`) +
+    tabla('PROVEEDORES', N.proveedores, p => `<div class="monto2"><span>${esc(p.nombre)}<br><span style="color:var(--suave);font-size:12px">vendido ${plata(p.venta)} · comprado ${plata(p.comprado)}</span></span><b>${plata(p.ganancia)}</b></div>`) +
+    tabla('GASTOS DEL NEGOCIO POR RUBRO', N.gastosRubros, g => `<div class="monto2"><span>${esc(g.subcategoria)}</span><b>${plata(g.total)}</b></div>`) +
+    tabla(`VISITAS A LAS LISTAS · ${N.visitas.reduce((t, v) => t + v.veces, 0)}`, N.visitas, v => `<div class="monto2"><span>${esc(v.nombre)}</span><b>${v.veces}</b></div>`) +
+    `<div class="dos"><button class="btn" data-ncmd="/cierre">Cierre del día</button><button class="btn" data-ncmd="/numeros">Números en PDF</button></div>` +
+    `<div class="dos"><button class="btn" data-ncmd="/rankingclientes">Ranking de clientes</button><button class="btn" data-ncmd="/visitas">Visitas de la semana</button></div>`;
+}
+$('#numPer').addEventListener('click', e => { const b = e.target.closest('[data-np]'); if (!b) return; nper = b.dataset.np; document.querySelectorAll('#numPer button').forEach(x => x.classList.toggle('sel', x === b)); cargarNumeros(); });
+$('#numeros').addEventListener('click', e => { const b = e.target.closest('[data-ncmd]'); if (b) { abrirHablar(); decirAlBot({ texto: b.dataset.ncmd }, b.dataset.ncmd); } });
 
 // ---------- Todas las funciones (las de /ayuda) ----------
 let FN = null;
