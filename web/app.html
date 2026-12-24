@@ -367,7 +367,7 @@
     <main id="charla"></main>
     <div class="hablarPie">
       <button id="grabar" aria-label="Grabar"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
-      <div class="ayuda" id="grabarAyuda">Mantené apretado y hablá. Soltá para mandar.</div>
+      <div class="ayuda" id="grabarAyuda">Tocá el micrófono y hablá. Tocalo de nuevo para mandar.</div>
       <div class="fila"><input id="escribir" placeholder="O escribilo acá…" enterkeyhint="send"><button class="env" id="enviarTxt">Enviar</button></div>
     </div>
   </section>
@@ -854,7 +854,8 @@ function pintarCharla() {
     if (m.yo) return `<div class="burb yo">${m.audio ? '🎤 ' : ''}${esc(m.texto)}</div>`;
     if (m.espera) return `<div class="burb bot"><span class="espera"></span>${esc(m.texto)}</div>`;
     const bts = (m.botones || []).length ? `<div class="bts">${m.botones.map((f, j) => `<div>${f.map((b, k) => `<button data-bt="${i}:${j}:${k}" ${m.usado ? 'disabled' : ''}>${esc(b.texto)}</button>`).join('')}</div>`).join('')}</div>` : '';
-    return `<div class="burb bot">${esc(m.texto || '')}${bts}</div>`;
+    const arch = m.archivo ? '<div class="bts"><div><button data-grabadora>🎙️ Grabar con la grabadora del teléfono</button></div></div>' : '';
+    return `<div class="burb bot">${esc(m.texto || '')}${bts}${arch}</div>`;
   }).join('') : '<div class="vacio">Decí lo mismo que le dirías al bot por audio. Por ejemplo: "gasté 50 mil de combustible", "pedido para Carmela 3 maples" o "le pagué 100 mil a Morrens".</div>';
   setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
 }
@@ -891,60 +892,78 @@ $('#charla').addEventListener('click', async e => {
   pintarCharla();
 });
 function abrirHablar() { mostrar('hablar'); pintarCharla(); }
-$('#mic').addEventListener('click', abrirHablar);
-document.addEventListener('click', e => { if (e.target.closest('[data-hablar]')) abrirHablar(); });
+$('#mic').addEventListener('click', () => { abrirHablar(); empezarGrabar(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-hablar]')) { abrirHablar(); empezarGrabar(); } });
 function mandarEscrito() { const t = $('#escribir').value.trim(); if (!t) return; $('#escribir').value = ''; decirAlBot({ texto: t }, t); }
 $('#enviarTxt').addEventListener('click', mandarEscrito);
 $('#escribir').addEventListener('keydown', e => { if (e.key === 'Enter') mandarEscrito(); });
 
-// Grabar: mantener apretado y soltar (como en Telegram), o tocar una vez para empezar y otra para mandar
+// Grabar (23/12, Víctor: "no funciona el mic"): un toque empieza a grabar y otro toque manda, como apretar el
+// micrófono y hablar. Al tocar el micrófono flotante ya empieza a grabar. Si el navegador no deja usar el micrófono,
+// se dice por qué en la conversación y se ofrece grabar con la grabadora del teléfono (y mandar ese audio).
 let grab = null;
-const tipoAudio = () => { if (!window.MediaRecorder) return ''; for (const t of ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm']) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) return t; return ''; };
+const tipoAudio = () => { if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return ''; for (const t of ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm']) if (MediaRecorder.isTypeSupported(t)) return t; return ''; };
+function avisoCharla(t) { charla.push({ texto: t, botones: [] }); pintarCharla(); }
+function mandarAudio(blob, tipo) {
+  if (blob.size < 1500) { avisoCharla('⚠️ El audio quedó vacío. Tocá el micrófono, hablá, y tocalo de nuevo para mandar.'); return; }
+  if (blob.size > 1400000) { avisoCharla('⚠️ El audio es muy largo. Probá con uno más corto (menos de un minuto).'); return; }
+  const lector = new FileReader();
+  lector.onload = () => decirAlBot({ audio: String(lector.result).split(',')[1], tipo: tipo || blob.type || 'audio/webm' });
+  lector.readAsDataURL(blob);
+}
+function estadoGrabar(on) {
+  $('#grabar').classList.toggle('on', on);
+  $('#grabarAyuda').innerHTML = on ? 'Grabando… <b>tocá de nuevo para mandar</b> · <button class="mini" style="height:24px;padding:0 8px;background:var(--fondo);color:var(--verde);border:1px solid var(--borde)" id="cancelarGrab">Cancelar</button>'
+    : 'Tocá el micrófono y hablá. Tocalo de nuevo para mandar.';
+}
 async function empezarGrabar() {
   if (grab) return;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { aviso('Este teléfono no deja grabar desde la app. Escribilo abajo o mandá el audio en el chat del bot.', 6000); return; }
-  grab = { partes: [], inicio: Date.now(), soltar: false };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return sinMicrofono('este navegador no deja grabar desde una página');
+  grab = { partes: [], inicio: Date.now() };
+  estadoGrabar(true);
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     if (!grab) { stream.getTracks().forEach(t => t.stop()); return; }
     const tipo = tipoAudio();
-    const rec = new MediaRecorder(stream, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
-    Object.assign(grab, { stream, rec });
-    rec.ondataavailable = ev => { if (ev.data && ev.data.size) grab && grab.partes.push(ev.data); };
-    rec.start();
-    grab.tope = setTimeout(terminarGrabar, 90000);
-    $('#grabar').classList.add('on'); $('#grabarAyuda').textContent = 'Grabando… soltá (o tocá de nuevo) para mandar.'; vibrar('success');
-    if (grab.soltar) terminarGrabar();
+    const rec = tipo ? new MediaRecorder(stream, { mimeType: tipo }) : new MediaRecorder(stream);
+    Object.assign(grab, { stream, rec, tipo: rec.mimeType || tipo });
+    rec.ondataavailable = ev => { if (ev.data && ev.data.size && grab) grab.partes.push(ev.data); };
+    rec.start(250); // de a pedacitos: así no se pierde el audio en algunos teléfonos
+    grab.tope = setTimeout(() => terminarGrabar(true), 90000);
+    vibrar('success');
   } catch (e) {
-    grab = null;
-    aviso('No tengo permiso para el micrófono. Aceptá el permiso, o escribilo abajo.', 6000);
+    grab = null; estadoGrabar(false);
+    const n = e && e.name;
+    sinMicrofono(n === 'NotAllowedError' || n === 'SecurityError' ? 'no está permitido usar el micrófono (fijate el permiso del navegador, en el candadito de la barra de direcciones)'
+      : n === 'NotFoundError' ? 'no encontré ningún micrófono' : 'el micrófono no respondió (' + (n || e) + ')');
   }
 }
-function terminarGrabar() {
+function terminarGrabar(mandar) {
   const g = grab; if (!g) return;
-  if (!g.rec) { g.soltar = true; return; }
-  grab = null; clearTimeout(g.tope);
-  $('#grabar').classList.remove('on'); $('#grabarAyuda').textContent = 'Mantené apretado y hablá. Soltá para mandar.';
+  grab = null; clearTimeout(g.tope); estadoGrabar(false);
+  if (!g.rec) return;
   g.rec.onstop = () => {
     g.stream.getTracks().forEach(t => t.stop());
-    const tipo = (g.rec.mimeType || tipoAudio() || 'audio/webm');
-    const blob = new Blob(g.partes, { type: tipo });
-    if (Date.now() - g.inicio < 700 || blob.size < 1500) { aviso('Muy corto. Mantené apretado mientras hablás.'); return; }
-    const lector = new FileReader();
-    lector.onload = () => decirAlBot({ audio: String(lector.result).split(',')[1], tipo });
-    lector.readAsDataURL(blob);
+    if (!mandar) return;
+    mandarAudio(new Blob(g.partes, { type: g.tipo || 'audio/webm' }), (g.tipo || 'audio/webm'));
   };
+  try { g.rec.requestData && g.rec.requestData(); } catch (e) {}
   g.rec.stop();
 }
-let apretado = 0;
-$('#grabar').addEventListener('pointerdown', e => {
-  e.preventDefault();
-  if (grab && grab.rec) { terminarGrabar(); apretado = 0; return; } // modo tocar-tocar: el segundo toque manda
-  apretado = Date.now(); empezarGrabar();
+// Sin micrófono en la página: la grabadora del teléfono (o elegir un audio) y se manda igual
+function sinMicrofono(por) {
+  avisoCharla(`⚠️ No pude grabar: ${por}.\n\nPodés grabar con la grabadora del teléfono con el botón de abajo, o escribirlo.`);
+  charla[charla.length - 1].archivo = true; pintarCharla();
+}
+const elegirAudio = document.createElement('input');
+elegirAudio.type = 'file'; elegirAudio.accept = 'audio/*'; elegirAudio.setAttribute('capture', ''); elegirAudio.hidden = true;
+document.body.appendChild(elegirAudio);
+elegirAudio.addEventListener('change', () => { const f = elegirAudio.files && elegirAudio.files[0]; elegirAudio.value = ''; if (f) mandarAudio(f, f.type); });
+$('#grabar').addEventListener('click', e => { e.preventDefault(); if (grab) terminarGrabar(true); else empezarGrabar(); });
+document.addEventListener('click', e => {
+  if (e.target.id === 'cancelarGrab') { terminarGrabar(false); avisoCharla('Grabación cancelada.'); }
+  if (e.target.closest('[data-grabadora]')) elegirAudio.click();
 });
-const soltar = () => { if (!apretado) return; const largo = Date.now() - apretado; apretado = 0; if (largo > 600) terminarGrabar(); };
-$('#grabar').addEventListener('pointerup', soltar);
-$('#grabar').addEventListener('pointercancel', soltar);
 $('#grabar').addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- Clientes ----------
