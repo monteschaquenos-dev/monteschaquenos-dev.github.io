@@ -153,6 +153,15 @@
   .repisa { background: repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 2px, transparent 2px 18px), linear-gradient(180deg, #D79B5A, #B9773A); }
   .plan { border-top: 5px solid var(--madera); background: linear-gradient(180deg, #FFF8EE 0%, #FFFFFF 60%); }
   .plan .t { color: var(--verde); font-weight: 700; letter-spacing: .06em; }
+  .planCab { all: unset; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; cursor: pointer; }
+  .planCab .g { flex: 1; min-width: 0; }
+  .planCab .flecha { color: var(--verde); font-size: 18px; transition: transform .15s; }
+  .plan.abierto .planCab .flecha { transform: rotate(180deg); }
+  .planCuerpo { display: flex; flex-direction: column; gap: 6px; }
+  /* En el teléfono, cerrado salvo que se despliegue; en la laptop siempre abierto */
+  @media (max-width: 899px) { .plan:not(.abierto) .planCuerpo { display: none; } .plan .planCab .t { width: 100%; } }
+  @media (min-width: 900px) { .planCab .flecha { display: none; } .planCab { cursor: default; } }
+
   .grupo > .cab { background: linear-gradient(90deg, #FBE7CC, #FBF5EC); color: #7A3A12; }
   .num { border-left: 5px solid var(--madera); }
   .num .t { color: #7A3A12; }
@@ -691,16 +700,27 @@ $('#hecha').addEventListener('click', async e => {
 });
 
 // ---------- Inicio ----------
+const planAbierto = () => { try { return localStorage.getItem('planAbierto') === '1'; } catch (e) { return false; } };
+document.addEventListener('click', e => {
+  if (!e.target.closest('.planCab')) return;
+  const abierto = !$('#plan').classList.contains('abierto');
+  $('#plan').classList.toggle('abierto', abierto);
+  e.target.closest('.planCab').setAttribute('aria-expanded', abierto);
+  try { localStorage.setItem('planAbierto', abierto ? '1' : '0'); } catch (err) {}
+});
 async function cargarInicio() {
   try {
     const r = await alBot('app_inicio', {}, () => { $('#plan').innerHTML = '<span class="t">PLAN DEL DÍA</span><span class="d"><span class="espera"></span>El bot tarda en contestar… ¿está prendido?</span>'; });
     const titulo = r.viajeSur ? 'Conviene ir a sur' : 'Hoy, zona oeste con lo que hay';
     const detalle = r.motivos.length ? r.motivos.map(m => m.charAt(0).toUpperCase() + m.slice(1)).join(' · ') : 'No hace falta ir a buscar mercadería.';
     const armar = r.armar.length ? `<span class="d">Armar: ${esc(r.armar.map(a => `${cantTxt(a.cantidad)} ${a.producto}`).join(' · '))}</span>` : '';
-    $('#plan').innerHTML = `<span class="t">PLAN DEL DÍA</span><span class="g">${esc(titulo)}</span><span class="d">${esc(detalle)}</span>${armar}` +
+    // 23/12 (Víctor): en el teléfono el plan queda como un título; se toca para ver el detalle
+    $('#plan').innerHTML = `<button class="planCab" aria-expanded="${planAbierto()}"><span class="t">PLAN DEL DÍA</span><span class="g">${esc(titulo)}</span><span class="flecha" aria-hidden="true">▾</span></button>` +
+      `<div class="planCuerpo"><span class="d">${esc(detalle)}</span>${armar}` +
       `<div class="chips"><span class="chip ok">${r.listos} ${r.listos === 1 ? 'listo' : 'listos'} para entregar</span>` +
       (r.esperan ? `<span class="chip gris">${r.esperan} esperan mercadería</span>` : '') +
-      (r.enLaCalle > 0.5 ? `<span class="chip falta">${plata(r.enLaCalle)} en la calle</span>` : '') + '</div>';
+      (r.enLaCalle > 0.5 ? `<span class="chip falta">${plata(r.enLaCalle)} en la calle</span>` : '') + '</div></div>';
+    $('#plan').classList.toggle('abierto', planAbierto());
     const mc = $('#menuConfirmar'); mc.hidden = !r.paraConfirmar; mc.textContent = `${r.paraConfirmar} nuevo${r.paraConfirmar === 1 ? '' : 's'}`;
     $('#menuFacturar').textContent = r.paraFacturar ? `${r.paraFacturar} ${r.paraFacturar === 1 ? 'cliente' : 'clientes'} con algo para facturar` : 'Nada para facturar';
   } catch (e) { $('#plan').innerHTML = `<span class="t">PLAN DEL DÍA</span><span class="d">${esc(e.message)}</span>`; }
