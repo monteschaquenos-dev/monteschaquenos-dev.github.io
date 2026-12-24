@@ -21,6 +21,15 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.4 Figtree, system-ui, sans-serif; }
   [hidden] { display: none !important; }
+  /* 23/12 (Víctor): con el mouse, todo lo que se puede tocar muestra la manito; en la laptop, además, se marca al pasar */
+  button, a, [data-ir], [data-cliente], [data-ficha], [data-prod], [data-fn], [data-gasto], [data-rubro], [data-lista], label, select, summary { cursor: pointer; }
+  button:disabled { cursor: default; }
+  @media (hover: hover) {
+    .menu button, .grupo button.it, .btn, .mini, .subs button, .pestanas button, .mas, .quitar, .paso button, .burb .bts button { transition: filter .12s, box-shadow .12s, transform .12s; }
+    .menu button:hover, .grupo button.it:hover, .btn:not(:disabled):hover, .mini:not(:disabled):hover, .subs button:hover, .pestanas button:hover, .mas:hover, .quitar:hover, .paso button:hover, .burb .bts button:not(:disabled):hover { filter: brightness(.96); }
+    .menu button:hover { box-shadow: 0 2px 4px #5a2a101f, 0 10px 24px #5a2a101a; transform: translateY(-1px); }
+    .menu button.grande:hover, .btn.verde:not(:disabled):hover, #mic:hover, #grabar:hover { filter: brightness(1.1); }
+  }
   .app { max-width: 520px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
   header { background: var(--bosque); color: #fff; padding: 14px 18px 16px; margin-bottom: 12px; }
   header h1 { margin: 0; font-size: 24px; font-weight: 700; }
