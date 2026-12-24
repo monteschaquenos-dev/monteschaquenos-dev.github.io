@@ -479,7 +479,7 @@ $('#hecha').addEventListener('click', async e => {
   } else if (b.id === 'entregar') {
     b.disabled = true; b.innerHTML = '<span class="espera"></span>Marcando…';
     try { const r = await alBot('entregar_factura', { id: H.id }); H.entregada = true; vibrar('success');
-      aviso(r.productos ? `Entregada (${r.productos} ${r.productos === 1 ? 'producto' : 'productos'}).` : 'Ya figuraba entregada.'); pintarHecha(); }
+      aviso(r.productos ? `Entregada (${r.productos} ${r.productos === 1 ? 'producto' : 'productos'}).${r.operacion ? ` Operación de entrega N° ${r.operacion}.` : ''}` : 'Ya figuraba entregada.', 6000); pintarHecha(); }
     catch (err) { aviso(err.message, 6000); b.disabled = false; b.textContent = 'Marcar entregada'; }
   } else if (b.dataset.forma) { forma = b.dataset.forma; pintarHecha(); if ($('#monto')) $('#monto').focus(); }
   else if (b.id === 'cobrar') {
@@ -551,7 +551,8 @@ $('#pedidos').addEventListener('click', async e => {
     en.disabled = true; en.textContent = 'Marcando…';
     try {
       const r = await alBot('entregar_factura', { id: Number(en.dataset.entregado) });
-      vibrar('success'); aviso(r.saldo > 0.5 ? `Entregado a ${f.cliente}. Queda a cobrar ${plata(r.saldo)} (anotá el cobro en Clientes).` : `Entregado a ${f.cliente}.`, 6000);
+      const op = r.operacion ? ` Operación N° ${r.operacion}.` : '';
+      vibrar('success'); aviso(r.saldo > 0.5 ? `Entregado a ${f.cliente}.${op} Queda a cobrar ${plata(r.saldo)} (anotá el cobro en Clientes).` : `Entregado a ${f.cliente}.${op}`, 7000);
       cargarPedidos();
     } catch (err) { aviso(err.message, 6000); en.disabled = false; en.textContent = 'Entregado'; }
     return;
@@ -813,6 +814,7 @@ function pintarFicha() {
       `<div class="dos"><button class="btn" data-particular="${c.particular ? 0 : 1}">${c.particular ? 'Pasar a comercio' : 'Es particular (+recargo)'}</button><button class="btn" data-linknuevo>Link nuevo</button></div></div></section>` : '') +
     `<section class="grupo"><div class="cab">DATOS</div>${dato('contacto', 'Contacto', c.contacto)}${dato('telefono', 'Teléfono', c.telefono)}${dato('direccion', 'Dirección', c.direccion)}${dato('zona', 'Zona', c.zona)}` +
       (c.cuit ? `<div class="monto2"><span><span style="color:var(--suave);font-size:12px;display:block">CUIT</span>${esc(c.cuit)} ${esc(c.condicion_iva || '')}</span></div>` : '') + `</section>` +
+    ((FI.entregas || []).length ? `<section class="grupo"><div class="cab">ENTREGAS REGISTRADAS</div>${FI.entregas.map(o => `<div class="it"><span class="fila1"><span class="nom" style="font-size:14px">Operación N° ${o.id}</span><span class="det">${new Date(o.fecha).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}</span></span><span class="det">${esc(o.productos)}${o.notas && o.notas.length ? ` · nota ${o.notas.map(n => String(n).padStart(4, '0')).join(', ')}` : ''}</span></div>`).join('')}</section>` : '') +
     (FI.ultimas.length ? `<section class="grupo"><div class="cab">ÚLTIMAS NOTAS</div>${FI.ultimas.map(n => `<div class="monto2"><span>N° ${String(n.id).padStart(4, '0')} <span style="color:var(--suave);font-size:12px">${fechaCorta(n.fecha)}</span></span><b>${plata(n.total)}</b></div>`).join('')}</section>` : '');
 }
 $('#ficha').addEventListener('click', async e => {
