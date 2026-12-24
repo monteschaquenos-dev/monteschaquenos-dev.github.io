@@ -160,6 +160,7 @@
         <button data-ir="productos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 12l12-6 12 6v16l-12 6-12-6z" fill="#F2C47A"/><path d="M8 12l12 6 12-6M20 18v16" stroke="#9B2F17" stroke-width="2.5" fill="none"/></svg>Productos</button>
         <button data-ir="gastos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="22" width="6" height="12" rx="1.5" fill="#C98B4B"/><rect x="17" y="14" width="6" height="20" rx="1.5" fill="#9B2F17"/><rect x="28" y="8" width="6" height="26" rx="1.5" fill="#F2C47A"/></svg>Gastos</button>
         <button data-ir="numeros"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 32l9-10 7 6 13-16" stroke="#9B2F17" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="12" r="4" fill="#C98B4B"/></svg>Números</button>
+        <button data-ir="reparto"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c-6 0-10 4.5-10 10 0 7 10 20 10 20s10-13 10-20c0-5.5-4-10-10-10z" fill="#9B2F17"/><circle cx="20" cy="14" r="4" fill="#F2C47A"/></svg>Reparto y ruta</button>
         <button data-ir="todo"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="3" fill="#F2C47A"/><rect x="22" y="5" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="5" y="22" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="22" y="22" width="13" height="13" rx="3" fill="#9B2F17"/></svg>Todas las funciones</button>
       </div>
     </main>
@@ -213,6 +214,12 @@
     <header><button class="volver" data-inicio>‹ Inicio</button><h1>Números</h1><p class="sub" id="numSub"></p></header>
     <div class="pestanas" id="numPer" style="overflow-x:auto"><button data-np="hoy">Hoy</button><button data-np="semana">Esta semana</button><button class="sel" data-np="mes">Este mes</button><button data-np="pasado">Mes pasado</button></div>
     <main id="numeros"></main>
+  </section>
+
+  <!-- Reparto y ruta -->
+  <section id="vReparto" hidden>
+    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Reparto y ruta</h1><p class="sub">El recorrido de una zona en orden, con lo que lleva cada uno.</p></header>
+    <main id="reparto"></main>
   </section>
 
   <!-- Todas las funciones del bot -->
@@ -315,7 +322,7 @@ async function alBot(tipo, datos = {}, alEsperar, tope = 60000) {
 
 // ---------- Navegación ----------
 let vista = 'inicio', vistaAntes = 'inicio';
-const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo', 'Productos', 'Producto', 'Gastos', 'Numeros'];
+const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo', 'Productos', 'Producto', 'Gastos', 'Numeros', 'Reparto'];
 function mostrar(v) {
   if (vista !== v && v === 'hablar') vistaAntes = vista;
   vista = v;
@@ -332,7 +339,7 @@ function volver() {
   else if (vista === 'hablar') { const a = vistaAntes; if (a === 'pedidos') { mostrar('pedidos'); cargarPedidos(); } else if (a === 'plata') { mostrar('plata'); cargarPlata(); }
     else if (a === 'compras') { mostrar('compras'); cargarCompras(); } else if (a === 'ficha' && fichaId) { mostrar('ficha'); abrirFicha(fichaId); }
     else if (a === 'clientes') { mostrar('clientes'); cargarClientesCC(); } else if (a === 'productos') { mostrar('productos'); pintarProductos(); }
-    else if (a === 'gastos') { mostrar('gastos'); cargarGastos(); } else if (a === 'numeros') { mostrar('numeros'); cargarNumeros(); }
+    else if (a === 'gastos') { mostrar('gastos'); cargarGastos(); } else if (a === 'numeros') { mostrar('numeros'); cargarNumeros(); } else if (a === 'reparto') { mostrar('reparto'); pintarReparto(); }
     else if (a === 'producto' && prodId) { mostrar('producto'); abrirProducto(prodId); } else if (a === 'todo') { mostrar('todo'); } else if (a === 'lista') { mostrar('lista'); cargarLista(); } else irInicio(); }
   else irInicio();
 }
@@ -349,6 +356,7 @@ document.addEventListener('click', e => {
   else if (d === 'todo') { mostrar('todo'); cargarTodo(); }
   else if (d === 'gastos') { mostrar('gastos'); cargarGastos(); }
   else if (d === 'numeros') { mostrar('numeros'); cargarNumeros(); }
+  else if (d === 'reparto') { mostrar('reparto'); cargarReparto(false); }
   else if (d === 'productos') { mostrar('productos'); pintarProductos(); cargarAgotados(); }
 });
 document.addEventListener('click', e => { if (e.target.closest('[data-volver]')) volver(); });
@@ -1133,6 +1141,63 @@ function pintarNumeros() {
 }
 $('#numPer').addEventListener('click', e => { const b = e.target.closest('[data-np]'); if (!b) return; nper = b.dataset.np; document.querySelectorAll('#numPer button').forEach(x => x.classList.toggle('sel', x === b)); cargarNumeros(); });
 $('#numeros').addEventListener('click', e => { const b = e.target.closest('[data-ncmd]'); if (b) { abrirHablar(); decirAlBot({ texto: b.dataset.ncmd }, b.dataset.ncmd); } });
+
+// ---------- Reparto y ruta ----------
+let RP = null, rzona = null;
+const abrirLink = u => { if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank'); };
+async function cargarReparto(armar) {
+  const datos = { zona: rzona, armar: !!armar };
+  if (armar) { datos.maples = num(($('#rpMaples') || {}).value || 0) || 0; datos.docenas = num(($('#rpDocenas') || {}).value || 0) || 0; }
+  const antes = RP;
+  $('#reparto').innerHTML = cargando(armar ? 'Armando el recorrido (si hay direcciones nuevas, las ubica en el mapa: puede tardar)…' : 'Pidiéndole los pedidos al bot…');
+  try { RP = await alBot('app_reparto', datos, null, armar ? 120000 : 60000); if (antes && !armar) RP.stock = antes.stock; pintarReparto(); }
+  catch (e) { $('#reparto').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function pintarReparto() {
+  if (!RP) return;
+  const zonasEnvio = RP.zonas.filter(z => !['retira en casa', 'sin zona'].includes(z.zona));
+  const otras = RP.zonas.filter(z => ['retira en casa', 'sin zona'].includes(z.zona));
+  let html = `<section class="grupo"><div class="cab">¿QUÉ ZONA?</div><div class="it" style="gap:8px"><div class="subs">` +
+    zonasEnvio.map(z => `<button class="${rzona === z.zona ? 'sel' : ''}" data-rz="${esc(z.zona)}">${esc(z.zona.charAt(0).toUpperCase() + z.zona.slice(1))} · ${z.clientes}</button>`).join('') +
+    `<button class="${rzona ? '' : 'sel'}" data-rz="">Todas</button></div>` +
+    (otras.length ? `<span class="det">${otras.map(z => `${z.zona}: ${z.clientes}`).join(' · ')} (no entran en el recorrido)</span>` : '') +
+    `<span class="det">Huevo que llevás (opcional: si no alcanza, entran primero los pedidos más viejos)</span>` +
+    `<div class="dos"><input class="campo" id="rpMaples" inputmode="numeric" placeholder="Maples"><input class="campo" id="rpDocenas" inputmode="numeric" placeholder="Docenas"></div>` +
+    `<button class="btn verde" data-rarmar>Armar el recorrido</button></div></section>`;
+  if (RP.armado) {
+    html += `<section class="grupo"><div class="cab">RECORRIDO${rzona ? ' · ' + esc(rzona.toUpperCase()) : ''} · ${RP.paradas.length} PARADAS</div>` +
+      `<div class="it"><span class="det">Salida y vuelta: ${esc(RP.origen)}${RP.km ? ` · ${RP.aprox ? '~' : ''}${RP.km} km` : ''}${RP.minutos ? ` · ~${RP.minutos} min de manejo` : ''}</span>` +
+      `${RP.links.map(l => `<button class="btn verde" style="height:42px;margin-top:6px" data-rlink="${esc(l.url)}">Abrir en Google Maps${RP.links.length > 1 ? ` · paradas ${l.desde} a ${l.hasta}` : ''}</button>`).join('')}</div>` +
+      RP.paradas.map((p, i) => `<div class="it" style="gap:6px"><span class="fila1"><span class="nom">${i + 1}. ${esc(p.nombre)}</span>${p.facturado ? '<span class="chip ok">Facturado</span>' : ''}</span>` +
+        `<span class="det">📍 ${esc(p.direccion || '')}</span><span class="det">📦 ${esc(p.items)}</span>` +
+        `<div class="dos">${p.mapa ? `<button class="btn" style="height:40px" data-rlink="${esc(p.mapa)}">Cómo llegar</button>` : '<span></span>'}<button class="btn" style="height:40px" data-rfact="${p.id}" data-rnom="${esc(p.nombre)}">Facturar y entregar</button></div></div>`).join('') + '</section>';
+    if (RP.sobra) html += `<div class="it" style="background:var(--tarjeta);border-radius:14px"><span class="det">🥚 Te sobran ${cantTxt(RP.sobra.maples)} maples y ${cantTxt(RP.sobra.docenas)} docenas.${RP.noEntran.length ? ` No alcanza para: ${esc(RP.noEntran.map(c => `${c.nombre} (${c.maples} maples, ${c.docenas} docenas)`).join('; '))}.` : ''}</span></div>`;
+    if (RP.sinDireccion.length || RP.noUbicados.length) html += `<section class="grupo"><div class="cab">FUERA DEL RECORRIDO</div>` +
+      RP.sinDireccion.map(c => `<button class="it" data-rficha="${c.id}"><span class="nom" style="font-size:15px">${esc(c.nombre)}</span><span class="det">Sin dirección: tocá para cargarla.</span></button>`).join('') +
+      RP.noUbicados.map(c => `<button class="it" data-rficha="${c.id}"><span class="nom" style="font-size:15px">${esc(c.nombre)}</span><span class="det">No lo encontré en el mapa ("${esc(c.direccion)}"): tocá para corregir la dirección.</span></button>`).join('') + '</section>';
+  } else if (RP.vacio) html += '<div class="vacio">No hay pedidos pendientes en esa zona. 🎉</div>';
+  html += `<section class="grupo"><div class="cab">HOJA DE RUTA DE HOY</div>${RP.ruta.length ? RP.ruta.map(p => `<button class="it" data-rpaso="${p.id}" data-hecho="${p.estado === 'hecho' ? 0 : 1}"><span class="fila1"><span class="nom" style="font-size:15px;${p.estado === 'hecho' ? 'text-decoration:line-through;color:var(--suave)' : ''}">${p.estado === 'hecho' ? '✅' : '⬜'} ${esc(p.texto)}</span></span></button>`).join('')
+    : '<div class="it"><span class="det">No dictaste la hoja de ruta de hoy. Decila con el micrófono: "hoja de ruta: primero retiro en el Peregrino, después le entrego a Vivi…".</span></div>'}` +
+    `<div class="it"><button class="btn" data-hablar>🎤 Dictar o cambiar la hoja de ruta</button></div></section>` +
+    `<section class="grupo"><div class="cab">AVISOS</div><div class="it" style="gap:8px"><div class="dos"><button class="btn" data-rcmd="/avisar ${esc(rzona || 'oeste')}">Avisar a ${esc(rzona || 'oeste')} que paso</button><button class="btn" data-rcmd="/peregrino">Recordar pedido del Peregrino</button></div>` +
+    `<span class="det">Te arma los mensajes de WhatsApp para cada cliente, listos para mandar.</span></div></section>`;
+  $('#reparto').innerHTML = html;
+  if (RP.stock) { $('#rpMaples').value = RP.stock.m || ''; $('#rpDocenas').value = RP.stock.d || ''; }
+}
+$('#reparto').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.rz !== undefined) { rzona = b.dataset.rz || null; RP.armado = false; RP.vacio = false; pintarReparto(); return; }
+  if (b.dataset.rarmar !== undefined) { RP.stock = { m: $('#rpMaples').value, d: $('#rpDocenas').value }; const st = RP.stock; await cargarReparto(true); RP.stock = st; if ($('#rpMaples')) { $('#rpMaples').value = st.m; $('#rpDocenas').value = st.d; } return; }
+  if (b.dataset.rlink) return abrirLink(b.dataset.rlink);
+  if (b.dataset.rfact) { const id = Number(b.dataset.rfact); if (!clientes.find(x => x.id === id)) clientes.push({ id, nombre: b.dataset.rnom }); abrirCliente(id); return; }
+  if (b.dataset.rficha) { abrirFicha(Number(b.dataset.rficha)); editando = 'direccion'; return; }
+  if (b.dataset.rcmd) { abrirHablar(); decirAlBot({ texto: b.dataset.rcmd }, b.dataset.rcmd); return; }
+  if (b.dataset.rpaso) {
+    b.disabled = true;
+    try { const r = await alBot('app_ruta_paso', { id: Number(b.dataset.rpaso), hecho: b.dataset.hecho === '1' }); const p = RP.ruta.find(x => x.id === Number(b.dataset.rpaso)); if (p) p.estado = r.estado; vibrar('success'); pintarReparto(); }
+    catch (err) { aviso(err.message, 5000); b.disabled = false; }
+  }
+});
 
 // ---------- Todas las funciones (las de /ayuda) ----------
 let FN = null;
