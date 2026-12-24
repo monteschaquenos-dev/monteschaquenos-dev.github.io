@@ -158,6 +158,7 @@
         <button data-ir="facturadas"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="3" fill="#F2C47A"/><path d="M14 20l4 4 8-9" stroke="#9B2F17" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Notas hechas</button>
         <button data-ir="clientes"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="14" r="7" fill="#C98B4B"/><path d="M6 36c1-8 7-12 14-12s13 4 14 12z" fill="#F2C47A"/></svg>Clientes</button>
         <button data-ir="productos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 12l12-6 12 6v16l-12 6-12-6z" fill="#F2C47A"/><path d="M8 12l12 6 12-6M20 18v16" stroke="#9B2F17" stroke-width="2.5" fill="none"/></svg>Productos</button>
+        <button data-ir="gastos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="22" width="6" height="12" rx="1.5" fill="#C98B4B"/><rect x="17" y="14" width="6" height="20" rx="1.5" fill="#9B2F17"/><rect x="28" y="8" width="6" height="26" rx="1.5" fill="#F2C47A"/></svg>Gastos</button>
         <button data-ir="todo"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="3" fill="#F2C47A"/><rect x="22" y="5" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="5" y="22" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="22" y="22" width="13" height="13" rx="3" fill="#9B2F17"/></svg>Todas las funciones</button>
       </div>
     </main>
@@ -197,6 +198,13 @@
   <section id="vProducto" hidden>
     <header><button class="volver" data-volver>‹ Productos</button><h1 id="prodNombre" style="font-size:20px"></h1><p class="sub" id="prodSub"></p></header>
     <main id="producto"></main>
+  </section>
+
+  <!-- Gastos -->
+  <section id="vGastos" hidden>
+    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Gastos</h1><p class="sub" id="gasSub"></p></header>
+    <div class="pestanas" id="gasPer" style="overflow-x:auto"><button class="sel" data-per="mes">Este mes</button><button data-per="semana">Esta semana</button><button data-per="pasado">Mes pasado</button><button data-per="30">30 días</button></div>
+    <main id="gastos"></main>
   </section>
 
   <!-- Todas las funciones del bot -->
@@ -299,7 +307,7 @@ async function alBot(tipo, datos = {}, alEsperar, tope = 60000) {
 
 // ---------- Navegación ----------
 let vista = 'inicio', vistaAntes = 'inicio';
-const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo', 'Productos', 'Producto'];
+const VISTAS = ['Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo', 'Productos', 'Producto', 'Gastos'];
 function mostrar(v) {
   if (vista !== v && v === 'hablar') vistaAntes = vista;
   vista = v;
@@ -316,6 +324,7 @@ function volver() {
   else if (vista === 'hablar') { const a = vistaAntes; if (a === 'pedidos') { mostrar('pedidos'); cargarPedidos(); } else if (a === 'plata') { mostrar('plata'); cargarPlata(); }
     else if (a === 'compras') { mostrar('compras'); cargarCompras(); } else if (a === 'ficha' && fichaId) { mostrar('ficha'); abrirFicha(fichaId); }
     else if (a === 'clientes') { mostrar('clientes'); cargarClientesCC(); } else if (a === 'productos') { mostrar('productos'); pintarProductos(); }
+    else if (a === 'gastos') { mostrar('gastos'); cargarGastos(); }
     else if (a === 'producto' && prodId) { mostrar('producto'); abrirProducto(prodId); } else if (a === 'todo') { mostrar('todo'); } else if (a === 'lista') { mostrar('lista'); cargarLista(); } else irInicio(); }
   else irInicio();
 }
@@ -330,6 +339,7 @@ document.addEventListener('click', e => {
   else if (d === 'plata') { mostrar('plata'); cargarPlata(); }
   else if (d === 'clientes') { mostrar('clientes'); cargarClientesCC(); }
   else if (d === 'todo') { mostrar('todo'); cargarTodo(); }
+  else if (d === 'gastos') { mostrar('gastos'); cargarGastos(); }
   else if (d === 'productos') { mostrar('productos'); pintarProductos(); cargarAgotados(); }
 });
 document.addEventListener('click', e => { if (e.target.closest('[data-volver]')) volver(); });
@@ -994,6 +1004,87 @@ $('#producto').addEventListener('click', async e => {
   }
 });
 
+// ---------- Gastos ----------
+let G = null, gper = 'mes', grubro = null, gabierto = null, gsub = null;
+const isoAR = d => d.toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+function rangoGastos(per) {
+  const hoy = new Date(); const h = isoAR(hoy);
+  if (per === 'semana') { const d = new Date(h + 'T12:00:00'); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return { desde: isoAR(d), hasta: h, titulo: 'esta semana' }; }
+  if (per === 'pasado') { const d = new Date(h.slice(0, 8) + '01T12:00:00'); d.setDate(0); return { desde: isoAR(d).slice(0, 8) + '01', hasta: isoAR(d), titulo: 'el mes pasado' }; }
+  if (per === '30') { const d = new Date(h + 'T12:00:00'); d.setDate(d.getDate() - 29); return { desde: isoAR(d), hasta: h, titulo: 'los últimos 30 días' }; }
+  return { desde: h.slice(0, 8) + '01', hasta: h, titulo: 'este mes' };
+}
+async function cargarGastos() {
+  const r = rangoGastos(gper); grubro = null; gabierto = null;
+  $('#gastos').innerHTML = cargando('Pidiéndole los gastos al bot…'); $('#gasSub').textContent = '';
+  try { G = await alBot('app_gastos', { desde: r.desde, hasta: r.hasta }); G.titulo = r.titulo; pintarGastos(); }
+  catch (e) { $('#gastos').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+function graficoSemanas(sem) {
+  if (!sem.length) return '';
+  const max = Math.max(1, ...sem.map(x => Math.max(x.negocio, x.casa)));
+  const W = 320, H = 130, n = sem.length, ancho = W / n, b = Math.min(14, ancho / 3);
+  const barras = sem.map((x, i) => {
+    const cx = i * ancho + ancho / 2, hn = x.negocio / max * (H - 26), hc = x.casa / max * (H - 26);
+    const f = new Date(x.semana + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+    return `<rect x="${cx - b - 1}" y="${H - 16 - hn}" width="${b}" height="${hn}" rx="2" fill="#9B2F17"><title>Negocio ${plata(x.negocio)}</title></rect>` +
+      `<rect x="${cx + 1}" y="${H - 16 - hc}" width="${b}" height="${hc}" rx="2" fill="#C98B4B"><title>Casa ${plata(x.casa)}</title></rect>` +
+      `<text x="${cx}" y="${H - 3}" font-size="9" text-anchor="middle" fill="#6B5544">${f}</text>`;
+  }).join('');
+  return `<section class="grupo"><div class="cab">SEMANA A SEMANA · <span style="color:#9B2F17">■</span> NEGOCIO · <span style="color:#C98B4B">■</span> CASA</div><div class="it"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gastos de las últimas semanas, negocio y casa">${barras}</svg></div></section>`;
+}
+function pintarGastos() {
+  $('#gasSub').textContent = `${G.titulo} · ${G.gastos.length} gastos`;
+  const lista = G.gastos.filter(g => !grubro || (g.subcategoria || 'sin rubro') === grubro);
+  const dia = d => new Date(d).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+  const logistica = G.rubros.filter(r => /^logística/.test(r.subcategoria));
+  const item = g => {
+    if (gabierto !== g.id) return `<button class="it" data-gasto="${g.id}"><span class="fila1"><span class="nom" style="font-size:15px">${esc(g.descripcion || g.subcategoria || '')}</span><b>${plata(g.monto)}</b></span>` +
+      `<span class="det">${dia(g.dia)} · ${esc(g.subcategoria || 'sin rubro')}${g.metodo_pago && g.metodo_pago !== 'efectivo' ? ' · ' + esc(g.metodo_pago) : ''}${g.pago_proveedor ? ' · pago a proveedor' : ''}${g.extraordinario ? ' · extraordinario' : ''}</span></button>`;
+    if (g.pago_proveedor) return `<div class="it" style="gap:6px"><span class="nom" style="font-size:15px">${esc(g.descripcion || '')} · ${plata(g.monto)}</span><span class="det">Es un pago a un proveedor: bajó su deuda. Si está mal, corregilo desde Compras → Le debo a.</span><button class="btn" data-gcerrar>Cerrar</button></div>`;
+    const sub = gsub || g.subcategoria;
+    return `<div class="it" style="gap:8px"><span class="det">${dia(g.dia)} · corregir</span><input class="campo" id="gmMonto" inputmode="decimal" value="${Math.round(g.monto * 100) / 100}"><input class="campo" id="gmDesc" value="${esc(g.descripcion || '')}" placeholder="Qué fue">` +
+      `<span class="det">Negocio</span><div class="subs">${G.subcategorias.laboral.map(x => `<button class="${sub === x ? 'sel' : ''}" data-gsub="${esc(x)}">${esc(x)}</button>`).join('')}</div>` +
+      `<span class="det">Casa</span><div class="subs">${G.subcategorias.personal.map(x => `<button class="${sub === x ? 'sel' : ''}" data-gsub="${esc(x)}">${esc(x)}</button>`).join('')}</div>` +
+      `<div class="dos"><button class="btn" data-gcerrar>Cancelar</button><button class="btn verde" data-gguardar="${g.id}">Guardar</button></div><button class="btn" style="color:var(--rojo)" data-gborrar="${g.id}">Borrar este gasto</button></div>`;
+  };
+  $('#gastos').innerHTML =
+    `<div class="dos"><div class="num"><span class="t">NEGOCIO</span><b>${plata(G.negocio)}</b><span class="det" style="font-size:12px;color:var(--suave)">sin mercadería</span></div>` +
+    `<div class="num"><span class="t">CASA</span><b>${plata(G.casa)}</b><span class="det" style="font-size:12px;color:var(--suave)">personales</span></div></div>` +
+    (G.proveedores ? `<div class="it" style="background:var(--tarjeta);border-radius:14px"><span class="det">Además pagaste ${plata(G.proveedores)} de mercadería a proveedores.</span></div>` : '') +
+    `<div class="dos"><button class="btn verde" data-hablar>🎤 Cargar un gasto</button><button class="btn" data-gcmd="/camioneta">Camioneta y km</button></div>` +
+    graficoSemanas(G.semanas) +
+    `<section class="grupo"><div class="cab">POR RUBRO · TOCÁ UNO PARA FILTRAR</div>${G.rubros.map(r => `<button class="monto2" style="width:100%;background:${grubro === r.subcategoria ? 'var(--verde-claro)' : 'none'};border:none;border-bottom:1px solid var(--linea);font:inherit;color:inherit;text-align:left" data-rubro="${esc(r.subcategoria)}"><span>${esc(r.subcategoria)} <span style="color:var(--suave);font-size:12px">${r.cantidad}</span></span><b>${plata(r.total)}</b></button>`).join('') || '<div class="it"><span class="det">No hay gastos en este período.</span></div>'}</section>` +
+    (logistica.length ? `<div class="it" style="background:var(--tarjeta);border-radius:14px"><span class="det">🚐 Camioneta ${G.titulo}: ${plata(logistica.reduce((t, r) => t + r.total, 0))} (${logistica.map(r => r.subcategoria.replace('logística: ', '') + ' ' + plata(r.total)).join(', ')}).</span></div>` : '') +
+    `<section class="grupo"><div class="cab">${grubro ? esc(grubro.toUpperCase()) + ' · ' : ''}DETALLE${grubro ? ' · <button class="mini" style="height:24px;padding:0 8px" data-rubro="">ver todos</button>' : ''}</div>${lista.map(item).join('') || '<div class="it"><span class="det">Nada.</span></div>'}</section>`;
+  if ($('#gmMonto')) setTimeout(() => $('#gmMonto').focus(), 50);
+}
+$('#gasPer').addEventListener('click', e => { const b = e.target.closest('[data-per]'); if (!b) return; gper = b.dataset.per; document.querySelectorAll('#gasPer button').forEach(x => x.classList.toggle('sel', x === b)); cargarGastos(); });
+$('#gastos').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.rubro !== undefined) { grubro = b.dataset.rubro && grubro !== b.dataset.rubro ? b.dataset.rubro : null; gabierto = null; pintarGastos(); return; }
+  if (b.dataset.gasto) { gabierto = Number(b.dataset.gasto); gsub = null; pintarGastos(); return; }
+  if (b.dataset.gcerrar !== undefined) { gabierto = null; pintarGastos(); return; }
+  if (b.dataset.gsub) { gsub = b.dataset.gsub; b.closest('.it').querySelectorAll('[data-gsub]').forEach(x => x.classList.toggle('sel', x === b)); return; }
+  if (b.dataset.gcmd) { abrirHablar(); decirAlBot({ texto: b.dataset.gcmd }, b.dataset.gcmd); return; }
+  if (b.dataset.gguardar) {
+    const g = G.gastos.find(x => x.id === Number(b.dataset.gguardar));
+    const datos = { id: g.id, monto: num($('#gmMonto').value), descripcion: $('#gmDesc').value };
+    if (gsub && gsub !== g.subcategoria) datos.subcategoria = gsub;
+    b.disabled = true;
+    try { await alBot('app_gasto_cambiar', datos); aviso('Gasto corregido.'); vibrar('success'); cargarGastos(); }
+    catch (err) { aviso(err.message, 6000); b.disabled = false; }
+    return;
+  }
+  if (b.dataset.gborrar) {
+    const g = G.gastos.find(x => x.id === Number(b.dataset.gborrar));
+    if (!confirm(`¿Borrar el gasto "${g.descripcion || g.subcategoria}" de ${plata(g.monto)}? No se puede deshacer.`)) return;
+    b.disabled = true;
+    try { await alBot('app_gasto_borrar', { id: g.id }); aviso('Gasto borrado.'); cargarGastos(); }
+    catch (err) { aviso(err.message, 6000); b.disabled = false; }
+  }
+});
+
 // ---------- Todas las funciones (las de /ayuda) ----------
 let FN = null;
 async function cargarTodo() {
@@ -1092,7 +1183,7 @@ function pintarPlata() {
     `<div class="it" style="gap:8px"><span class="fila1"><span class="nom">Cargar un gasto</span><button class="mini" data-hablar style="background:var(--verde);color:#fff;border:none">🎤 Decirlo</button></span><input class="campo" id="gMonto" inputmode="decimal" placeholder="Monto"><input class="campo" id="gDesc" placeholder="Qué fue (opcional)">` +
     `<span class="det">Negocio</span><div class="subs">${subs.laboral.map(x => `<button class="${gastoSub === x ? 'sel' : ''}" data-sub="${esc(x)}">${esc(x)}</button>`).join('')}</div>` +
     `<span class="det">Casa</span><div class="subs">${subs.personal.map(x => `<button class="${gastoSub === x ? 'sel' : ''}" data-sub="${esc(x)}">${esc(x)}</button>`).join('')}</div>` +
-    `<button class="btn verde" id="gGuardar">Guardar gasto</button></div>` +
+    `<button class="btn verde" id="gGuardar">Guardar gasto</button><button class="btn" data-ir="gastos">Ver todos los gastos</button></div>` +
     P.gastos.ultimos.map(g => `<div class="monto2"><span>${esc(g.descripcion || g.subcategoria)} <span style="color:var(--suave);font-size:12px">${new Date(g.dia).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })}</span></span><b>${plata(g.monto)}</b></div>`).join('') + '</section>';
 }
 let metodoPago = 'efectivo';
