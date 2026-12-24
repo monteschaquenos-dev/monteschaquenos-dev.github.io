@@ -526,6 +526,17 @@ function irA(v) {
   return irInicio();
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-volver]')) atras(); });
+// Al volver a la app (ícono o desde recientes) después de un rato, se ponen al día los datos (24/12).
+// No toca pantallas donde se está cargando algo (nota, cobro, edición, micrófono) para no perder lo escrito.
+let ocultaDesde = 0;
+const VISTAS_REFRESCAR = ['inicio', 'pedidos', 'compras', 'plata', 'clientes', 'gastos', 'numeros', 'todo', 'lista'];
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { ocultaDesde = Date.now(); return; }
+  const fuera = ocultaDesde ? Date.now() - ocultaDesde : 0; ocultaDesde = 0;
+  if (fuera < 60000 || document.querySelector('#visor')) return;
+  if (fuera > 6 * 3600000 && vista === 'inicio') return location.reload(); // muchas horas: recarga entera (toma la versión nueva)
+  if (VISTAS_REFRESCAR.includes(vista) && (sesion || TOKEN)) { desdeHistorial = true; try { irA(vista); } finally { desdeHistorial = false; } }
+});
 if (tg) tg.BackButton.onClick(atras);
 
 // ---------- Lista ----------
