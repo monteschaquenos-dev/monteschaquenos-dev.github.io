@@ -397,6 +397,7 @@
     </div>
   </section>
 <button id="mic" aria-label="Hablarle al bot"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+<button id="actualizarBtn" aria-label="Actualizar" title="Actualizar" style="position:fixed;top:8px;right:56px;z-index:40;width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:rgba(90,36,16,.75);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0"><svg id="actualizarIco" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
 <button id="pantallaBtn" aria-label="Pantalla completa" title="Pantalla completa" hidden style="position:fixed;top:8px;right:8px;z-index:40;width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:rgba(90,36,16,.75);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0"><svg id="pantallaIco" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <div id="aviso" hidden role="status"></div>
 
@@ -1989,6 +1990,26 @@ $('#entrarBtn').addEventListener('click', async () => {
 $('#entClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('#entrarBtn').click(); });
 document.addEventListener('click', async e => { if (e.target.id === 'salirBtn') { await supa.auth.signOut(); sesion = null; mostrar('entrar'); } });
 
+// Actualizar (28/12): en el inicio recarga toda la app (trae la versión nueva si la hay); en las listas trae los datos
+// nuevos sin salir de la pantalla; donde se está cargando algo, pregunta antes para no perder lo escrito.
+(function () {
+  const b = $('#actualizarBtn');
+  // Sin el botón de pantalla completa, queda en la esquina
+  setTimeout(() => { if ($('#pantallaBtn').hidden) b.style.right = '8px'; }, 0);
+  b.addEventListener('click', async () => {
+    if (b.disabled) return;
+    if (vista === 'inicio' || vista === 'entrar') return location.reload();
+    if (!VISTAS_REFRESCAR.includes(vista)) {
+      if (!confirm('Si actualizás ahora, se pierde lo que estás cargando en esta pantalla. ¿Actualizar igual?')) return;
+      return location.reload();
+    }
+    b.disabled = true; $('#actualizarIco').style.animation = 'gira 0.8s linear infinite';
+    desdeHistorial = true;
+    try { await irA(vista); aviso('✅ Actualizado', 1800); }
+    catch (e) { aviso(e.message, 5000); }
+    finally { desdeHistorial = false; b.disabled = false; $('#actualizarIco').style.animation = ''; }
+  });
+})();
 // Pantalla completa (las dos flechitas): solo en el navegador, no adentro de Telegram (24/12)
 (function () {
   const b = $('#pantallaBtn'), el = document.documentElement;
