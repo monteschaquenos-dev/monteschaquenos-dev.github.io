@@ -698,6 +698,10 @@ function pintarHecha() {
     `<div class="grilla g2"><button class="btn" data-ver="jpg">Ver la foto</button><button class="btn" data-ver="pdf">Ver el PDF</button></div>` +
     `<div class="grilla g2"><button class="btn" data-enviar="jpg" style="font-size:13px">Foto al chat del bot</button><button class="btn" data-enviar="pdf" style="font-size:13px">PDF al chat del bot</button></div>` +
     `<div class="m" style="font-size:12px;color:var(--suave)">"Compartir" abre la lista de apps del teléfono (WhatsApp, Telegram, Drive…): elegís WhatsApp y después el cliente. "Ver" la abre para mirarla o guardarla. La factura de ARCA, por ahora desde el bot.</div></section>` +
+    // 29/12: la nota y ARCA no coinciden (se le sumó o se le devolvió algo después de facturarla)
+    (H.arca ? `<section class="caja"><h3 style="color:#3F473D">FACTURA DE ARCA</h3><div style="font-size:14px">${H.arca.comprobantes.map(esc).join('<br>')} · ${plata(H.arca.facturado)}</div>` +
+      (H.arca.falta > 0 ? `<div style="font-size:14px;color:var(--rojo);margin-top:6px">Faltan facturar ${plata(H.arca.falta)} que se sumaron después. Desde el bot: /facturas, esta nota, 🏛, y sale una factura solo por eso.</div>`
+        : H.arca.falta < 0 ? `<div style="font-size:14px;color:var(--rojo);margin-top:6px">En ARCA hay ${plata(-H.arca.falta)} de más que en la nota. Se corrige desde el bot con nota de crédito.</div>` : '') + '</section>' : '') +
     `<section class="caja"><h3 style="color:#3F473D">PRODUCTOS</h3>${items}<div class="total" style="padding-top:10px"><span>Total</span><b style="font-size:20px">${plata(H.total)}</b></div>` +
     (H.pagado > 0.5 ? `<div class="gana" style="color:var(--suave)">Cobrado ${plata(H.pagado)} · debe ${plata(saldo)}</div>` : '') + '</section>' +
     `<section class="caja" style="display:flex;flex-direction:column;gap:10px"><h3 style="color:#3F473D;margin:0">ENTREGA Y COBRO</h3>` +
