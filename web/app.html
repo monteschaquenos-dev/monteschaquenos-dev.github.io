@@ -1068,10 +1068,10 @@ $('#cliNuevo').addEventListener('click', async e => {
 // ---------- Cargar factura de compra (bot/nube-chat.js, 24/12) ----------
 // Los mismos pasos que en el chat del bot: elegís qué es y de quién, mandás la foto, la nube la lee con la IA y te
 // contesta con los mismos mensajes y botones del bot (armar lo cruzado, ver cómo queda, guardar, precios).
-const CF = { paso: 'tipo', tipo: '', prov: null, provs: [], foto: null, msjs: [], desde: 0, trabajando: false, sondeo: null, filtro: '' };
+const CF = { paso: 'tipo', tipo: '', prov: null, provs: [], foto: null, msjs: [], desde: 0, trabajando: false, sondeo: null, filtro: '', titulo: '' };
 const normalizarTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 async function abrirCargarCompra() {
-  clearTimeout(CF.sondeo);
+  clearTimeout(CF.sondeo); CF.titulo = '';
   $('#cargarCompra').innerHTML = cargando('Un momento…');
   try {
     const st = await alBot('compra_estado');
@@ -1114,12 +1114,12 @@ function pintarCargarCompra() {
     return;
   }
   // La conversación con el bot sobre esta factura
-  $('#ccSub').textContent = CF.prov ? `${nombreTipo} de ${CF.prov.nombre}` : 'Factura sin terminar';
+  $('#ccSub').textContent = CF.titulo || CF.prov ? CF.titulo || `${nombreTipo} de ${CF.prov.nombre}` : 'Factura sin terminar';
   el.innerHTML = '<div style="display:flex;flex-direction:column;gap:10px">' + CF.msjs.map((m, i) => {
     const bts = (m.botones || []).length ? `<div class="bts">${m.botones.map((f, j) => `<div>${f.map((b, k) => `<button data-ccbt="${i}:${j}:${k}" ${m.usado ? 'disabled' : ''}>${esc(b.texto)}</button>`).join('')}</div>`).join('')}</div>` : '';
     return m.yo ? `<div class="burb yo">${esc(m.texto)}</div>` : `<div class="burb bot">${esc(m.texto || '')}${bts}</div>`;
-  }).join('') + (CF.trabajando ? '<div class="burb bot"><span class="espera"></span>Trabajando… (leer una foto puede tardar uno o dos minutos)</div>' : '') + '</div>' +
-    (!CF.trabajando ? '<button class="btn" id="ccOtra">📷 Cargar otra factura</button>' : '');
+  }).join('') + (CF.trabajando ? '<div class="burb bot"><span class="espera"></span>Trabajando…' + (CF.titulo ? '' : ' (leer una foto puede tardar uno o dos minutos)') + '</div>' : '') + '</div>' +
+    (CF.trabajando ? '' : CF.titulo ? '<button class="btn" data-ir="compras">‹ Volver a Compras</button>' : '<button class="btn" id="ccOtra">📷 Cargar otra factura</button>');
   setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
 }
 // La foto se achica antes de mandarla (más rápida y la IA la lee igual): lado más largo 1800 px, JPG
@@ -1865,7 +1865,24 @@ $('#todo').addEventListener('click', e => {
 // Las acciones con varios pasos (armar la orden de compra, orden de pago, extracto) corren el mismo flujo del bot
 // dentro de la app (pantalla "Hablarle al bot"), con sus botones y PDFs: así no hay dos lógicas distintas.
 let CO = null;
-function correrEnApp(cmd) { abrirHablar(); decirAlBot({ texto: cmd }, cmd); }
+// 29/12: la orden de compra, las órdenes ya hechas y el extracto corren en la nube, sin el teléfono (bot/nube-chat.js).
+// El resto (pagar, órdenes de pago, plazos) sigue yendo al bot del teléfono.
+const EN_LA_NUBE = { notas: 'Orden de compra', oc: 'Órdenes de compra', extracto: 'Extracto' };
+async function correrEnApp(cmd) {
+  const m = cmd.match(/^\/(\w+)\s*(.*)$/), titulo = m && EN_LA_NUBE[m[1]];
+  const porTelefono = () => { abrirHablar(); decirAlBot({ texto: cmd }, cmd); };
+  if (!sesion || !titulo) return porTelefono();
+  clearTimeout(CF.sondeo);
+  const t = titulo + (m[2] ? ' de ' + m[2] : '');
+  Object.assign(CF, { paso: 'charla', titulo: t, prov: null, foto: null, msjs: [{ yo: true, texto: t }], trabajando: true });
+  mostrar('cargarcompra'); pintarCargarCompra();
+  try {
+    const r = await enLaNube('compra_comando', { texto: cmd });
+    if (r.noEsta) { CF.trabajando = false; return porTelefono(); }
+    if (r.error) throw new Error(r.error);
+    CF.desde = r.desde || 0; traerMensajes();
+  } catch (e) { CF.msjs.push({ texto: '⚠️ ' + e.message, botones: [] }); CF.trabajando = false; pintarCargarCompra(); }
+}
 async function cargarCompras() {
   $('#compras').innerHTML = cargando('Pidiéndole las compras al bot…');
   try { CO = await alBot('app_compras'); pintarCompras(); }
