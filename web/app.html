@@ -180,6 +180,13 @@
   [data-area="avisos"], [data-pinta="avisos"] { --c1: #EFE5DA; --c2: #5A2410; }
   .menu button small { display: block; font-size: 12px; font-weight: 500; color: var(--suave); margin-top: 2px; }
   #vInicio main, #vArea main, #vTodo main, #vLlegar main { padding-bottom: 80px; }
+  /* 31/12 (Víctor): deslizando el dedo al costado se pasa de un área a la otra */
+  .app { overflow-x: clip; }
+  #vInicio, #vArea { touch-action: pan-y; min-height: 100vh; }
+  #areaTira { overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+  #areaTira::-webkit-scrollbar { display: none; }
+  #areaTira button { flex: none; white-space: nowrap; }
+  #areaTira button.sel { background: var(--c2); color: #fff; border-color: var(--c2); }
   /* 31/12 (Víctor): en la computadora, al pararse con el mouse en un área se despliega todo lo que tiene */
   #desplegado { position: fixed; z-index: 30; background: var(--tarjeta); border-radius: 16px; border-top: 5px solid var(--c2); box-shadow: 0 4px 10px #5a2a1026, 0 18px 48px #5a2a1040; padding: 12px 8px; overflow-y: auto; column-gap: 8px; }
   #desplegado section { break-inside: avoid; padding-bottom: 8px; }
@@ -351,6 +358,7 @@
   <!-- Un área (logística, ventas, compras...) con todas sus funciones -->
   <section id="vArea" hidden>
     <header><button class="volver" data-inicio>‹ Inicio</button><h1 id="areaNombre"></h1><p class="sub" id="areaSub"></p></header>
+    <div class="pestanas" id="areaTira"></div>
     <main id="area"></main>
   </section>
 
@@ -1875,6 +1883,46 @@ $('#reparto').addEventListener('click', async e => {
 // ---------- Áreas: todas las funciones del bot a la vista (web/js/areas-app.js) ----------
 const botonFn = (f, i, j, k) => `<button class="${f[1][0] === '#' ? 'pant' : ''}" ${f[1][0] === '#' ? `data-ir="${f[1].slice(1)}"` : `data-fn="${i}:${j}:${k}"`}>${esc(f[0])}</button>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-area]'); if (b) abrirArea(b.dataset.area); });
+// Pasar de un área a otra deslizando el dedo (o tocando los nombres de arriba): Inicio, Logística, Ventas...
+const ORDEN = ['inicio', ...AREAS.map(a => a.id)];
+const lugar = () => vista === 'inicio' ? 0 : ORDEN.indexOf(areaId);
+function pasarA(n) {
+  const antes = lugar(), id = ORDEN[n]; if (!id || n === antes) return;
+  if (id === 'inicio') irInicio();
+  else if (vista === 'area') { // de área a área no se suma un paso: "atrás" vuelve directo a Inicio
+    areaId = id; try { history.replaceState({ v: 'area', area: id }, '', '#area'); } catch (e) {}
+    pintarArea(); window.scrollTo(0, 0);
+  } else abrirArea(id);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $(id === 'inicio' ? '#vInicio main' : '#area').animate([{ transform: `translateX(${n > antes ? 70 : -70}%)`, opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+}
+$('#areaTira').addEventListener('click', e => { const b = e.target.closest('[data-tira]'); if (b) pasarA(ORDEN.indexOf(b.dataset.tira)); });
+(function () {
+  let t0 = null, el = null, dx = 0, lateral = false;
+  const soltar = () => { if (el) { el.style.transform = ''; } t0 = el = null; dx = 0; lateral = false; };
+  document.addEventListener('touchstart', e => {
+    soltar();
+    if ((vista !== 'inicio' && vista !== 'area') || e.touches.length > 1 || e.target.closest('#areaTira, #mic, #visor')) return;
+    const t = e.touches[0];
+    if (t.clientX < 22 || t.clientX > innerWidth - 22) return; // el borde es del "atrás" del teléfono
+    t0 = { x: t.clientX, y: t.clientY }; el = $(vista === 'inicio' ? '#vInicio main' : '#area');
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!t0) return;
+    if (e.touches.length > 1) return soltar();
+    const t = e.touches[0], x = t.clientX - t0.x, y = t.clientY - t0.y;
+    if (!lateral) { if (Math.abs(y) > 12 && Math.abs(y) > Math.abs(x)) return soltar(); if (Math.abs(x) < 12) return; lateral = true; }
+    dx = x;
+    const hay = ORDEN[lugar() + (dx < 0 ? 1 : -1)];
+    el.style.transform = `translateX(${hay ? dx : dx / 5}px)`; // en las puntas, apenas se mueve
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (!t0) return;
+    const d = dx, va = lateral && Math.abs(d) > Math.min(90, innerWidth * .22); soltar();
+    if (va) pasarA(lugar() + (d < 0 ? 1 : -1));
+  });
+  document.addEventListener('touchcancel', soltar);
+})();
 // Menú desplegable de cada área, solo con mouse: se abre al pararse encima y se cierra al salir, al elegir o con Escape
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
   const d = document.createElement('div'); d.id = 'desplegado'; d.hidden = true; document.body.appendChild(d);
@@ -1907,6 +1955,9 @@ function abrirArea(id) { areaId = id; mostrar('area'); pintarArea(); }
 function pintarArea() {
   const i = AREAS.findIndex(a => a.id === areaId), a = AREAS[i]; if (!a) return irInicio();
   $('#vArea').dataset.pinta = a.id;
+  $('#areaTira').innerHTML = AREAS.map(x => `<button data-tira="${x.id}" class="${x.id === a.id ? 'sel' : ''}">${esc(x.nombre)}</button>`).join('');
+  const tira = $('#areaTira'), sel = tira.querySelector('.sel');
+  tira.scrollLeft = sel.offsetLeft - tira.offsetLeft - (tira.clientWidth - sel.offsetWidth) / 2;
   $('#areaNombre').textContent = a.nombre; $('#areaSub').textContent = a.sub;
   $('#area').innerHTML = a.grupos.map((g, j) => `<section class="grupo"><div class="cab">${esc(g.t.toUpperCase())}</div><div class="fns">${g.f.map((f, k) => botonFn(f, i, j, k)).join('')}</div></section>`).join('');
 }
