@@ -7,6 +7,7 @@
 <title>Montes Chaqueños</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/areas-app.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
@@ -26,7 +27,7 @@
   button:disabled { cursor: default; }
   @media (hover: hover) {
     .menu button, .grupo button.it, .btn, .mini, .subs button, .pestanas button, .mas, .quitar, .paso button, .burb .bts button { transition: filter .12s, box-shadow .12s, transform .12s; }
-    .menu button:hover, .grupo button.it:hover, .btn:not(:disabled):hover, .mini:not(:disabled):hover, .subs button:hover, .pestanas button:hover, .mas:hover, .quitar:hover, .paso button:hover, .burb .bts button:not(:disabled):hover { filter: brightness(.96); }
+    .menu button:hover, .fns button:hover, .grupo button.it:hover, .btn:not(:disabled):hover, .mini:not(:disabled):hover, .subs button:hover, .pestanas button:hover, .mas:hover, .quitar:hover, .paso button:hover, .burb .bts button:not(:disabled):hover { filter: brightness(.96); }
     .menu button:hover { box-shadow: 0 2px 4px #5a2a101f, 0 10px 24px #5a2a101a; transform: translateY(-1px); }
     .menu button.grande:hover, .btn.verde:not(:disabled):hover, #mic:hover, #grabar:hover { filter: brightness(1.1); }
   }
@@ -166,19 +167,23 @@
   .num { border-left: 5px solid var(--madera); }
   .num .t { color: #7A3A12; }
   .menu button.grande { background: linear-gradient(120deg, #B5391C 0%, #9B2F17 45%, #7A2412 100%); box-shadow: 0 6px 18px #9b2f1740; }
-  .menu button:not(.grande) { --c1: #FBE7CC; --c2: #9B2F17; background: linear-gradient(155deg, var(--c1) 0%, color-mix(in srgb, var(--c1) 55%, #FFFFFF) 100%); border: 1px solid color-mix(in srgb, var(--c2) 22%, transparent); }
+  .menu button:not(.grande) { background: linear-gradient(155deg, var(--c1) 0%, color-mix(in srgb, var(--c1) 55%, #FFFFFF) 100%); border: 1px solid color-mix(in srgb, var(--c2) 22%, transparent); }
   .menu button:not(.grande) svg { background: #FFFFFFB3; border-radius: 14px; padding: 4px; box-shadow: 0 2px 6px color-mix(in srgb, var(--c2) 25%, transparent); }
   .menu button:not(.grande) { color: color-mix(in srgb, var(--c2) 75%, #2E1F16); }
-  .menu button[data-ir="pedidos"]   { --c1: #FCE3C2; --c2: #B8641A; }
-  .menu button[data-ir="compras"]   { --c1: #E3EBCF; --c2: #4F6B2F; }
-  .menu button[data-ir="plata"]     { --c1: #FBEFC4; --c2: #8A6512; }
-  .menu button[data-ir="facturadas"]{ --c1: #F6DCD2; --c2: #9B2F17; }
-  .menu button[data-ir="clientes"]  { --c1: #F3DDE3; --c2: #8C3A50; }
-  .menu button[data-ir="productos"] { --c1: #F1E2CC; --c2: #7A4A1E; }
-  .menu button[data-ir="gastos"]    { --c1: #F9DCC9; --c2: #A4441F; }
-  .menu button[data-ir="numeros"]   { --c1: #DCEADF; --c2: #2F6B4A; }
-  .menu button[data-ir="reparto"]   { --c1: #DDE6EC; --c2: #3D5A6E; }
-  .menu button[data-ir="preparar"]  { --c1: #FBF1D9; --c2: #A87A12; }
+  /* 31/12: una pantalla por área, con todas sus funciones a la vista */
+  [data-area="logistica"], [data-pinta="logistica"] { --c1: #DDE6EC; --c2: #3D5A6E; }
+  [data-area="ventas"], [data-pinta="ventas"] { --c1: #F6DCD2; --c2: #9B2F17; }
+  [data-area="compras"], [data-pinta="compras"] { --c1: #E3EBCF; --c2: #4F6B2F; }
+  [data-area="altas"], [data-pinta="altas"] { --c1: #F3DDE3; --c2: #8C3A50; }
+  [data-area="productos"], [data-pinta="productos"] { --c1: #F1E2CC; --c2: #7A4A1E; }
+  [data-area="dinero"], [data-pinta="dinero"] { --c1: #FBEFC4; --c2: #8A6512; }
+  [data-area="avisos"], [data-pinta="avisos"] { --c1: #EFE5DA; --c2: #5A2410; }
+  .menu button small { display: block; font-size: 12px; font-weight: 500; color: var(--suave); margin-top: 2px; }
+  #vInicio main, #vArea main, #vTodo main, #vLlegar main { padding-bottom: 80px; }
+  #vArea header { box-shadow: inset 0 -6px 0 var(--c2); }
+  .fns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+  .fns button { min-height: 58px; padding: 9px 11px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c2) 22%, transparent); background: color-mix(in srgb, var(--c1) 38%, #FFFFFF); color: var(--texto); font: 600 14px/1.25 Figtree, sans-serif; text-align: left; }
+  .fns button.pant { background: var(--c2); color: #fff; border-color: var(--c2); }
   .menu button[data-ir="todo"]      { --c1: #EFE5DA; --c2: #5A2410; }
   .chip.ok { background: #DFF0E2; }
   /* El color de cada sección también en su pantalla: una franja bajo el encabezado */
@@ -212,8 +217,9 @@
     #nubeEstado { grid-column: 1 / -1; }
     /* Pantallas de tarjetas: en dos columnas (cada tarjeta entera en una columna) */
     #ficha, #plata, #compras, #numeros, #gastos, #producto, #reparto, #pedidos, #nuevos { display: block !important; column-count: 2; column-gap: 16px; }
-    #todo { display: block !important; column-count: 3; column-gap: 16px; }
-    #ficha > *, #plata > *, #compras > *, #numeros > *, #gastos > *, #producto > *, #reparto > *, #pedidos > *, #nuevos > *, #todo > * { break-inside: avoid; margin-bottom: 14px; }
+    #todo, #area { display: block !important; column-count: 2; column-gap: 16px; }
+    #llegar .grupo { columns: 2; column-gap: 0; }
+    #ficha > *, #plata > *, #compras > *, #numeros > *, #gastos > *, #producto > *, #reparto > *, #pedidos > *, #nuevos > *, #todo > *, #area > * { break-inside: avoid; margin-bottom: 14px; }
     #numeros > .dos, #gastos > .dos, #plata > .dos { display: grid; }
     #clientesCC, #cliNuevo, #productos .grupo { columns: 2; column-gap: 0; }
     #clientesCC > *, #cliNuevo > * { break-inside: avoid; }
@@ -231,6 +237,8 @@
   .listo p { margin: 0; }
   .listo .grande { font-size: 20px; font-weight: 700; margin: 4px 0; }
   #aviso { position: fixed; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: var(--texto); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; z-index: 30; }
+  .gped { border: 2px solid var(--suave); border-right: 0; padding-left: 8px; margin: 8px 0 4px; }
+  .tped { font-weight: 700; font-size: 13px; padding: 0 0 8px; color: var(--suave); }
 </style>
 <link rel="manifest" href="app.webmanifest">
 <meta name="theme-color" content="#5A2410">
@@ -245,17 +253,14 @@
       <div id="plan" class="plan"><span class="t">PLAN DEL DÍA</span><span class="d"><span class="espera"></span>Pidiéndole el plan al bot…</span></div>
       <div class="menu">
         <button class="grande" data-ir="lista"><svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 6h24v32l-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#FFFFFF"/><rect x="15" y="14" width="14" height="3" rx="1.5" fill="#C98B4B"/><rect x="15" y="21" width="10" height="3" rx="1.5" fill="#C98B4B"/></svg><span>Facturar y entregar<small id="menuFacturar">&nbsp;</small></span></button>
-        <button data-ir="pedidos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="6" width="24" height="30" rx="3" fill="#F2C47A"/><rect x="13" y="3" width="14" height="7" rx="2" fill="#C98B4B"/><rect x="13" y="16" width="14" height="3" rx="1.5" fill="#9B2F17"/><rect x="13" y="23" width="10" height="3" rx="1.5" fill="#9B2F17"/></svg>Pedidos<span class="badge" id="menuConfirmar" hidden></span></button>
-        <button data-ir="compras"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="12" width="22" height="16" rx="2" fill="#F2C47A"/><path d="M25 16h7l5 6v6H25z" fill="#C98B4B"/><circle cx="11" cy="30" r="4" fill="#2E1F16"/><circle cx="30" cy="30" r="4" fill="#2E1F16"/></svg>Compras</button>
-        <button data-ir="plata"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="10" width="32" height="20" rx="4" fill="#F2C47A"/><circle cx="20" cy="20" r="5" fill="#9B2F17"/><circle cx="9" cy="20" r="2" fill="#C98B4B"/><circle cx="31" cy="20" r="2" fill="#C98B4B"/></svg>Plata</button>
-        <button data-ir="facturadas"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="3" fill="#F2C47A"/><path d="M14 20l4 4 8-9" stroke="#9B2F17" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Notas hechas</button>
-        <button data-ir="clientes"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="14" r="7" fill="#C98B4B"/><path d="M6 36c1-8 7-12 14-12s13 4 14 12z" fill="#F2C47A"/></svg>Clientes</button>
-        <button data-ir="productos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 12l12-6 12 6v16l-12 6-12-6z" fill="#F2C47A"/><path d="M8 12l12 6 12-6M20 18v16" stroke="#9B2F17" stroke-width="2.5" fill="none"/></svg>Productos</button>
-        <button data-ir="gastos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="22" width="6" height="12" rx="1.5" fill="#C98B4B"/><rect x="17" y="14" width="6" height="20" rx="1.5" fill="#9B2F17"/><rect x="28" y="8" width="6" height="26" rx="1.5" fill="#F2C47A"/></svg>Gastos</button>
-        <button data-ir="numeros"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 32l9-10 7 6 13-16" stroke="#9B2F17" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="12" r="4" fill="#C98B4B"/></svg>Números</button>
-        <button data-ir="preparar"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="22" rx="11" ry="14" fill="#F7E7C6" stroke="#A87A12" stroke-width="2"/><ellipse cx="16" cy="17" rx="3" ry="4.5" fill="#fff" opacity=".7"/></svg>Preparar huevo</button>
-        <button data-ir="reparto"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c-6 0-10 4.5-10 10 0 7 10 20 10 20s10-13 10-20c0-5.5-4-10-10-10z" fill="#9B2F17"/><circle cx="20" cy="14" r="4" fill="#F2C47A"/></svg>Reparto y ruta</button>
-        <button data-ir="todo" id="menuTodo"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="3" fill="#F2C47A"/><rect x="22" y="5" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="5" y="22" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="22" y="22" width="13" height="13" rx="3" fill="#9B2F17"/></svg>Todas las funciones</button>
+        <button data-area="logistica"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c-6 0-10 4.5-10 10 0 7 10 20 10 20s10-13 10-20c0-5.5-4-10-10-10z" fill="#9B2F17"/><circle cx="20" cy="14" r="4" fill="#F2C47A"/></svg><span>Logística<small>Pedidos, reparto, cómo llegar</small></span><span class="badge" id="menuConfirmar" hidden></span></button>
+        <button data-area="ventas"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="3" fill="#F2C47A"/><path d="M14 20l4 4 8-9" stroke="#9B2F17" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ventas<small>Facturar, cobrar, quién te debe</small></span></button>
+        <button data-area="compras"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="12" width="22" height="16" rx="2" fill="#F2C47A"/><path d="M25 16h7l5 6v6H25z" fill="#C98B4B"/><circle cx="11" cy="30" r="4" fill="#2E1F16"/><circle cx="30" cy="30" r="4" fill="#2E1F16"/></svg><span>Compras<small>Pedir, cargar facturas, pagar</small></span></button>
+        <button data-area="altas"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="14" r="7" fill="#C98B4B"/><path d="M6 36c1-8 7-12 14-12s13 4 14 12z" fill="#F2C47A"/></svg><span>Clientes y datos<small>Fichas, teléfonos, direcciones</small></span></button>
+        <button data-area="productos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 12l12-6 12 6v16l-12 6-12-6z" fill="#F2C47A"/><path d="M8 12l12 6 12-6M20 18v16" stroke="#9B2F17" stroke-width="2.5" fill="none"/></svg><span>Productos<small>Precios, costos, stock</small></span></button>
+        <button data-area="dinero"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="10" width="32" height="20" rx="4" fill="#F2C47A"/><circle cx="20" cy="20" r="5" fill="#9B2F17"/><circle cx="9" cy="20" r="2" fill="#C98B4B"/><circle cx="31" cy="20" r="2" fill="#C98B4B"/></svg><span>Plata<small>Caja, gastos, ganancia, deudas</small></span></button>
+        <button data-area="avisos"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="6" width="24" height="30" rx="3" fill="#F2C47A"/><rect x="13" y="3" width="14" height="7" rx="2" fill="#C98B4B"/><rect x="13" y="16" width="14" height="3" rx="1.5" fill="#9B2F17"/><rect x="13" y="23" width="10" height="3" rx="1.5" fill="#9B2F17"/></svg><span>Avisos y sistema<small>WhatsApp, recordatorios, respaldo</small></span></button>
+        <button data-ir="todo" id="menuTodo"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="3" fill="#F2C47A"/><rect x="22" y="5" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="5" y="22" width="13" height="13" rx="3" fill="#C98B4B"/><rect x="22" y="22" width="13" height="13" rx="3" fill="#9B2F17"/></svg><span>Buscar una función<small>Todo lo que hace el bot, en una lista</small></span></button>
       </div>
       <p id="nubeEstado" class="det" style="text-align:center;font-size:12px;color:var(--suave);margin:6px 0" hidden></p>
     </main>
@@ -276,7 +281,7 @@
 
   <!-- Pedidos -->
   <section id="vPedidos" hidden>
-    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Pedidos</h1><p class="sub" id="pedSub"></p></header>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Pedidos</h1><p class="sub" id="pedSub"></p></header>
     <div style="padding:0 16px 8px"><button class="btn verde" id="nuevoPedido">+ Nuevo pedido</button></div>
     <div id="nuevos" style="padding:0 16px;display:flex;flex-direction:column;gap:12px"></div>
     <div class="pestanas" id="zonas"></div>
@@ -291,7 +296,7 @@
 
   <!-- Clientes: cuenta corriente, lista de precios y datos -->
   <section id="vClientes" hidden>
-    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Clientes</h1><p class="sub" id="cliSub"></p></header>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Clientes</h1><p class="sub" id="cliSub"></p></header>
     <div class="pestanas" id="cliFiltro"><button class="sel" data-cf="todos">Todos</button><button data-cf="deben">Me deben</button><button data-cf="pend">Con pedidos</button></div>
     <main><input class="buscar" id="buscarCC" type="search" placeholder="Buscar cliente…" autocomplete="off"><section class="grupo" id="clientesCC"></section></main>
   </section>
@@ -302,7 +307,7 @@
 
   <!-- Productos -->
   <section id="vProductos" hidden>
-    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Productos</h1><p class="sub">Buscá por nombre o código para ver o cambiar precio, costo, foto o si hay.</p></header>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Productos</h1><p class="sub">Buscá por nombre o código para ver o cambiar precio, costo, foto o si hay.</p></header>
     <main><input class="buscar" id="buscarProd" type="search" placeholder="Buscar producto o código…" autocomplete="off"><div id="productos" style="display:flex;flex-direction:column;gap:10px"></div></main>
   </section>
   <section id="vProducto" hidden>
@@ -312,14 +317,14 @@
 
   <!-- Gastos -->
   <section id="vGastos" hidden>
-    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Gastos</h1><p class="sub" id="gasSub"></p></header>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Gastos</h1><p class="sub" id="gasSub"></p></header>
     <div class="pestanas" id="gasPer" style="overflow-x:auto"><button class="sel" data-per="mes">Este mes</button><button data-per="semana">Esta semana</button><button data-per="pasado">Mes pasado</button><button data-per="30">30 días</button></div>
     <main id="gastos"></main>
   </section>
 
   <!-- Números -->
   <section id="vNumeros" hidden>
-    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Números</h1><p class="sub" id="numSub"></p></header>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Números</h1><p class="sub" id="numSub"></p></header>
     <div class="pestanas" id="numPer" style="overflow-x:auto"><button data-np="hoy">Hoy</button><button data-np="semana">Esta semana</button><button class="sel" data-np="mes">Este mes</button><button data-np="pasado">Mes pasado</button></div>
     <main id="numeros"></main>
   </section>
@@ -327,24 +332,36 @@
   <!-- Reparto y ruta -->
   <!-- Preparar (26/12): lo mismo que /preparar del chat -->
   <section id="vPreparar" hidden>
-    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Preparar</h1><p class="sub">Cuánto huevo falta armar y si hay que comprar en La Granja.</p></header>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Preparar</h1><p class="sub">Cuánto huevo falta armar y si hay que comprar en La Granja.</p></header>
     <main id="preparar"></main>
   </section>
 
   <section id="vReparto" hidden>
-    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Reparto y ruta</h1><p class="sub">El recorrido de una zona en orden, con lo que lleva cada uno.</p></header>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Reparto y ruta</h1><p class="sub">El recorrido de una zona en orden, con lo que lleva cada uno.</p></header>
     <main id="reparto"></main>
   </section>
 
-  <!-- Todas las funciones del bot -->
+  <!-- Un área (logística, ventas, compras...) con todas sus funciones -->
+  <section id="vArea" hidden>
+    <header><button class="volver" data-inicio>‹ Inicio</button><h1 id="areaNombre"></h1><p class="sub" id="areaSub"></p></header>
+    <main id="area"></main>
+  </section>
+
+  <!-- Buscar entre todas las funciones -->
   <section id="vTodo" hidden>
-    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Todas las funciones</h1><p class="sub">Todo lo que hace el bot. Tocá una y se hace acá, con sus botones.</p></header>
+    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Buscar una función</h1><p class="sub">Todo lo que hace el bot, por área.</p></header>
     <main><input class="buscar" id="buscarFn" type="search" placeholder="Buscar: ganancia, stock, deuda…" autocomplete="off"><div id="todo" style="display:flex;flex-direction:column;gap:10px"></div></main>
+  </section>
+
+  <!-- Cómo llegar a un cliente -->
+  <section id="vLlegar" hidden>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Cómo llegar</h1><p class="sub">Tocá el cliente y se abre Google Maps.</p></header>
+    <main><input class="buscar" id="buscarLlegar" type="search" placeholder="Buscar cliente…" autocomplete="off"><div id="llegar"></div></main>
   </section>
 
   <!-- Compras -->
   <section id="vCompras" hidden>
-    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Compras</h1></header>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Compras</h1></header>
     <main id="compras"></main>
   </section>
 
@@ -356,13 +373,13 @@
 
   <!-- Plata -->
   <section id="vPlata" hidden>
-    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Plata</h1></header>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Plata</h1></header>
     <main id="plata"></main>
   </section>
 
   <!-- Facturar y entregar -->
   <section id="vLista" hidden>
-    <header><button class="volver" data-inicio>‹ Inicio</button><h1>Facturar y entregar</h1><p class="sub" id="cuenta"></p></header>
+    <header><button class="volver" data-volver>‹ Volver</button><h1>Facturar y entregar</h1><p class="sub" id="cuenta"></p></header>
     <div class="pestanas">
       <button id="tabFacturar" class="sel">Para facturar</button>
       <button id="tabFacturadas">Facturadas</button>
@@ -468,16 +485,17 @@ async function alBot(tipo, datos = {}, alEsperar, tope = 60000) {
 
 // ---------- Navegación ----------
 let vista = 'inicio', vistaAntes = 'inicio';
-const VISTAS = ['Entrar', 'Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Cargarcompra', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo', 'Productos', 'Producto', 'Gastos', 'Numeros', 'Reparto', 'Preparar'];
+const VISTAS = ['Entrar', 'Inicio', 'Lista', 'Nota', 'Hecha', 'Pedidos', 'Compras', 'Cargarcompra', 'Plata', 'Nuevo', 'Hablar', 'Clientes', 'Ficha', 'Todo', 'Area', 'Llegar', 'Productos', 'Producto', 'Gastos', 'Numeros', 'Reparto', 'Preparar'];
 // 23/12 (Víctor: "cuando entro a una página y quiero volver, sale de la app"): cada pantalla deja su paso en el
 // historial del navegador, así el "atrás" del navegador o del teléfono vuelve a la pantalla anterior de la app en vez
 // de salir. Volver a Inicio borra esos pasos.
+let areaId = null;
 let pasos = 0, ignorarPop = 0, desdeHistorial = false;
 function mostrar(v) {
   if (vista !== v && v === 'hablar') vistaAntes = vista;
   if (!desdeHistorial && vista !== v) {
     if (v === 'inicio' || v === 'entrar') { if (pasos > 0) { ignorarPop++; history.go(-pasos); pasos = 0; } }
-    else { try { history.pushState({ v }, '', '#' + v); pasos++; } catch (e) {} }
+    else { try { history.pushState({ v, area: areaId }, '', '#' + v); pasos++; } catch (e) {} }
   }
   vista = v;
   for (const x of VISTAS) $('#v' + x).hidden = x.toLowerCase() !== v;
@@ -494,7 +512,7 @@ function volver() {
     else if (a === 'compras') { mostrar('compras'); cargarCompras(); } else if (a === 'ficha' && fichaId) { mostrar('ficha'); abrirFicha(fichaId); }
     else if (a === 'clientes') { mostrar('clientes'); cargarClientesCC(); } else if (a === 'productos') { mostrar('productos'); pintarProductos(); }
     else if (a === 'gastos') { mostrar('gastos'); cargarGastos(); } else if (a === 'numeros') { mostrar('numeros'); cargarNumeros(); } else if (a === 'reparto') { mostrar('reparto'); pintarReparto(); }
-    else if (a === 'producto' && prodId) { mostrar('producto'); abrirProducto(prodId); } else if (a === 'todo') { mostrar('todo'); } else if (a === 'lista') { mostrar('lista'); cargarLista(); } else irInicio(); }
+    else if (a === 'producto' && prodId) { mostrar('producto'); abrirProducto(prodId); } else if (a === 'todo') { mostrar('todo'); } else if (a === 'area') { mostrar('area'); pintarArea(); } else if (a === 'lista') { mostrar('lista'); cargarLista(); } else irInicio(); }
   else irInicio();
 }
 function irInicio() { mostrar('inicio'); cargarInicio(); }
@@ -508,7 +526,9 @@ document.addEventListener('click', e => {
   else if (d === 'cargarcompra') { mostrar('cargarcompra'); abrirCargarCompra(); }
   else if (d === 'plata') { mostrar('plata'); cargarPlata(); }
   else if (d === 'clientes') { mostrar('clientes'); cargarClientesCC(); }
-  else if (d === 'todo') { mostrar('todo'); cargarTodo(); }
+  else if (d === 'todo') { mostrar('todo'); pintarTodo(); }
+  else if (d === 'llegar') { mostrar('llegar'); cargarLlegar(); }
+  else if (d === 'nuevo') $('#nuevoPedido').click();
   else if (d === 'gastos') { mostrar('gastos'); cargarGastos(); }
   else if (d === 'numeros') { mostrar('numeros'); cargarNumeros(); }
   else if (d === 'reparto') { mostrar('reparto'); cargarReparto(false); }
@@ -521,6 +541,7 @@ window.addEventListener('popstate', () => {
   if (ignorarPop) { ignorarPop--; return; }
   pasos = Math.max(0, pasos - 1);
   desdeHistorial = true;
+  if (history.state && history.state.area) areaId = history.state.area;
   try { irA((history.state && history.state.v) || 'inicio'); } finally { desdeHistorial = false; }
 });
 // Mostrar una pantalla al volver por el historial (con sus datos al día)
@@ -539,7 +560,9 @@ function irA(v) {
   if (v === 'numeros') { mostrar('numeros'); return cargarNumeros(); }
   if (v === 'reparto') { mostrar('reparto'); return RP ? pintarReparto() : cargarReparto(false); }
   if (v === 'preparar') { mostrar('preparar'); return cargarPreparar(); }
-  if (v === 'todo') { mostrar('todo'); return cargarTodo(); }
+  if (v === 'todo') { mostrar('todo'); return pintarTodo(); }
+  if (v === 'area' && areaId) { mostrar('area'); return pintarArea(); }
+  if (v === 'llegar') { mostrar('llegar'); return cargarLlegar(); }
   if (v === 'hablar') return abrirHablar();
   if (v === 'nuevo') return mostrar('nuevo');
   return irInicio();
@@ -548,7 +571,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-volver]'))
 // Al volver a la app (ícono o desde recientes) después de un rato, se ponen al día los datos (24/12).
 // No toca pantallas donde se está cargando algo (nota, cobro, edición, micrófono) para no perder lo escrito.
 let ocultaDesde = 0;
-const VISTAS_REFRESCAR = ['inicio', 'pedidos', 'compras', 'plata', 'clientes', 'gastos', 'numeros', 'todo', 'lista', 'preparar'];
+const VISTAS_REFRESCAR = ['inicio', 'area', 'llegar', 'pedidos', 'compras', 'plata', 'clientes', 'gastos', 'numeros', 'todo', 'lista', 'preparar'];
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { ocultaDesde = Date.now(); return; }
   const fuera = ocultaDesde ? Date.now() - ocultaDesde : 0; ocultaDesde = 0;
@@ -623,6 +646,12 @@ async function abrirCliente(id) {
   } catch (e) { $('#nota').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
 }
 
+// 30/12: lo de cada pedido junto, con un corchete al costado y abajo qué pedido es
+const porPedido = (lista, pintar, orden = x => x.pedido) => {
+  const g = [];
+  for (const x of [...lista].sort((a, b) => orden(b) - orden(a))) { const t = x.tituloPedido || ''; const u = g[g.length - 1]; if (u && u.t === t) u.h += pintar(x); else g.push({ t, h: pintar(x) }); }
+  return g.map(u => u.t ? `<div class="gped">${u.h}</div><div class="tped">${esc(u.t)}</div>` : u.h).join('');
+};
 function pintarNota() {
   $('#notaCliente').textContent = F.cliente.nombre;
   const van = F.lineas.filter(l => l.va), quedan = F.lineas.filter(l => !l.va);
@@ -631,7 +660,7 @@ function pintarNota() {
   for (const l of van) { const s = l.precio * l.cantNueva; total += s; if (l.costo > 0) ganancia += (l.precio - l.costo) * l.cantNueva; else conCosto = false; }
   const fila = l => {
     const i = F.lineas.indexOf(l);
-    if (l.va) return `<div class="ren"><div class="txt"><div class="p">${esc(l.producto)}</div><div class="m">${plata(l.precio)} c/u${l.especial ? ' · precio especial' : ''}${l.descuento ? ' · con bonificación' : ''}</div></div>` +
+    if (l.va) return `<div class="ren"><div class="txt"><div class="p">${esc(l.producto)}</div><div class="m">${plata(l.precio)} c/u${l.especial ? ' · precio especial' : ''}${l.descuento ? ' · con bonificación' : ''}</div>${l.delStock ? '<div class="m" style="color:var(--rojo)">Sale del stock: no vino en una compra para este pedido</div>' : ''}</div>` +
       `<div class="paso"><button aria-label="Uno menos" data-menos="${i}">−</button><span>${cantTxt(l.cantNueva)}</span><button aria-label="Uno más" data-mas2="${i}">+</button></div>` +
       `<button class="quitar" aria-label="Sacar de la nota: ${esc(l.producto)}" data-sacar="${i}">✕</button></div>`;
     const motivo = l.precio <= 0 && !l.sinCargo ? 'sin precio de venta' : (l.motivo || 'no vino');
@@ -639,8 +668,8 @@ function pintarNota() {
       (l.precio > 0 || l.sinCargo ? `<button class="mas" aria-label="Sumar a la nota: ${esc(l.producto)}" data-sumar="${i}">+</button>` : '') + '</div>';
   };
   $('#nota').innerHTML =
-    `<section class="caja hay"><h3>HAY · va en la nota (${van.length})</h3>${van.map(fila).join('') || '<div class="m" style="padding:8px 0;color:var(--suave)">Nada todavía.</div>'}</section>` +
-    (quedan.length ? `<section class="caja nohay"><h3>NO HAY · queda pendiente (${quedan.length})</h3>${quedan.map(fila).join('')}<div class="m" style="padding-top:6px;color:var(--suave)">Si lo tenés igual, tocá + y entra en la nota.</div></section>` : '') +
+    `<section class="caja hay"><h3>HAY · va en la nota (${van.length})</h3>${porPedido(van, fila) || '<div class="m" style="padding:8px 0;color:var(--suave)">Nada todavía.</div>'}</section>` +
+    (quedan.length ? `<section class="caja nohay"><h3>NO HAY · queda pendiente (${quedan.length})</h3>${porPedido(quedan, fila)}<div class="m" style="padding-top:6px;color:var(--suave)">Si lo tenés igual, tocá + y entra en la nota.</div></section>` : '') +
     `<div class="total"><span>Total de la nota</span><b>${plata(total)}</b></div>` +
     (van.length ? `<div class="gana">Te deja ${plata(ganancia)}${conCosto ? '' : ' (hay productos sin costo)'}</div>` : '') +
     (F.reciente ? `<label class="caja" style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" id="sumarA" style="width:22px;height:22px;accent-color:var(--verde)"> Sumarlo a la nota N° ${String(F.reciente.id).padStart(4, '0')} (${plata(F.reciente.total)}, sin cobrar)</label>` : '') +
@@ -690,7 +719,7 @@ async function abrirHecha(id, extra = {}) {
 function pintarHecha() {
   const saldo = Math.max(0, H.total - H.pagado);
   $('#hechaCliente').textContent = H.cliente;
-  const items = H.items.map(i => `<div class="ren"><div class="txt"><div class="p">${cantTxt(i.cantidad)} ${esc(i.descripcion)}</div></div><div class="s">${plata(i.subtotal)}</div></div>`).join('');
+  const items = porPedido(H.items, i => `<div class="ren"><div class="txt"><div class="p">${cantTxt(i.cantidad)} ${esc(i.descripcion)}</div></div><div class="s">${plata(i.subtotal)}</div></div>`, () => 0);
   $('#hecha').innerHTML =
     (H.recien ? `<section class="listo"><p>${H.sumada ? 'Sumado a la nota' : 'Nota hecha'}</p><p class="grande">${plata(H.total)}</p><p>Queda a cobrar hasta que marques cómo te pagó.</p></section>` : '') +
     `<section class="caja" style="display:flex;flex-direction:column;gap:8px"><h3 style="color:#3F473D;margin:0">MANDÁRSELA AL CLIENTE</h3>` +
@@ -704,6 +733,7 @@ function pintarHecha() {
         : H.arca.falta < 0 ? `<div style="font-size:14px;color:var(--rojo);margin-top:6px">En ARCA hay ${plata(-H.arca.falta)} de más que en la nota. Se corrige desde el bot con nota de crédito.</div>` : '') + '</section>' : '') +
     `<section class="caja"><h3 style="color:#3F473D">PRODUCTOS</h3>${items}<div class="total" style="padding-top:10px"><span>Total</span><b style="font-size:20px">${plata(H.total)}</b></div>` +
     (H.pagado > 0.5 ? `<div class="gana" style="color:var(--suave)">Cobrado ${plata(H.pagado)} · debe ${plata(saldo)}</div>` : '') + '</section>' +
+    ((H.porLink || []).length ? `<details class="caja"><summary style="font-size:14px;font-weight:600;cursor:pointer">Ver lo que pidió por el link</summary>${H.porLink.map(p => `<div class="tped" style="padding-top:8px">${esc(p.pie)}</div>${p.items.map(i => `<div style="font-size:14px;padding:3px 0">${cantTxt(i.cant)} ${esc(i.producto)}</div>`).join('')}`).join('')}</details>` : '') +
     `<section class="caja" style="display:flex;flex-direction:column;gap:10px"><h3 style="color:#3F473D;margin:0">ENTREGA Y COBRO</h3>` +
     (H.entregada ? '<div class="chip ok" style="align-self:flex-start">Entregada</div>' : '<button class="btn negro" id="entregar">Marcar entregada</button>') +
     (saldo > 0.5 ? `<div class="grilla g4">${['efectivo', 'transferencia', 'mercado pago', 'a cuenta'].map(f =>
@@ -1388,7 +1418,7 @@ function pintarFicha() {
     (L ? `<section class="grupo"><div class="cab">SU LISTA DE PRECIOS</div><div class="it"><span class="det">${esc(L.tipo)}<br>${esc(L.visto)}</span></div>` +
       `<div class="it" style="gap:8px">${L.wsps.map((w, i) => `<button class="btn verde" data-wsp="${i}">Mandársela por WhatsApp${L.wsps.length > 1 ? ' a ' + esc(w.etiqueta) : ''}</button>`).join('')}` +
       `<div class="dos"><button class="btn" data-particular="${c.particular ? 0 : 1}">${c.particular ? 'Pasar a comercio' : 'Es particular (+recargo)'}</button><button class="btn" data-linknuevo>Link nuevo</button></div></div></section>` : '') +
-    `<section class="grupo"><div class="cab">DATOS</div>${dato('contacto', 'Contacto', c.contacto)}${dato('telefono', 'Teléfono', c.telefono)}${dato('direccion', 'Dirección', c.direccion)}${dato('zona', 'Zona', c.zona)}` +
+    `<section class="grupo"><div class="cab">DATOS</div>${dato('contacto', 'Contacto', c.contacto)}${dato('telefono', 'Teléfono', c.telefono)}${dato('direccion', 'Dirección', c.direccion)}${c.direccion ? `<div class="it"><button class="btn verde" data-mapa="${esc(mapaDe(c.direccion))}">Cómo llegar</button></div>` : ''}${dato('zona', 'Zona', c.zona)}` +
       (c.cuit ? `<div class="monto2"><span><span style="color:var(--suave);font-size:12px;display:block">CUIT</span>${esc(c.cuit)} ${esc(c.condicion_iva || '')}</span></div>` : '') + `</section>` +
     ((FI.entregas || []).length ? `<section class="grupo"><div class="cab">ENTREGAS REGISTRADAS</div>${FI.entregas.map(o => `<div class="it"><span class="fila1"><span class="nom" style="font-size:14px">Operación N° ${o.id}</span><span class="det">${new Date(o.fecha).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}</span></span><span class="det">${esc(o.productos)}${o.notas && o.notas.length ? ` · nota ${o.notas.map(n => String(n).padStart(4, '0')).join(', ')}` : ''}</span></div>`).join('')}</section>` : '') +
     (FI.ultimas.length ? `<section class="grupo"><div class="cab">ÚLTIMAS NOTAS</div>${FI.ultimas.map(n => `<div class="monto2"><span>N° ${String(n.id).padStart(4, '0')} <span style="color:var(--suave);font-size:12px">${fechaCorta(n.fecha)}</span></span><b>${plata(n.total)}</b></div>`).join('')}</section>` : '');
@@ -1835,34 +1865,58 @@ $('#reparto').addEventListener('click', async e => {
   }
 });
 
-// ---------- Todas las funciones (las de /ayuda) ----------
-let FN = null;
-async function cargarTodo() {
-  if (FN) return pintarTodo();
-  $('#todo').innerHTML = cargando('Pidiéndole la lista al bot…');
-  try { FN = (await alBot('app_funciones')).secciones || []; pintarTodo(); }
-  catch (e) { $('#todo').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+// ---------- Áreas: todas las funciones del bot a la vista (web/js/areas-app.js) ----------
+const botonFn = (f, i, j, k) => `<button class="${f[1][0] === '#' ? 'pant' : ''}" ${f[1][0] === '#' ? `data-ir="${f[1].slice(1)}"` : `data-fn="${i}:${j}:${k}"`}>${esc(f[0])}</button>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-area]'); if (b) abrirArea(b.dataset.area); });
+function abrirArea(id) { areaId = id; mostrar('area'); pintarArea(); }
+function pintarArea() {
+  const i = AREAS.findIndex(a => a.id === areaId), a = AREAS[i]; if (!a) return irInicio();
+  $('#vArea').dataset.pinta = a.id;
+  $('#areaNombre').textContent = a.nombre; $('#areaSub').textContent = a.sub;
+  $('#area').innerHTML = a.grupos.map((g, j) => `<section class="grupo"><div class="cab">${esc(g.t.toUpperCase())}</div><div class="fns">${g.f.map((f, k) => botonFn(f, i, j, k)).join('')}</div></section>`).join('');
 }
 function pintarTodo() {
-  const t = sinAcentos($('#buscarFn').value.trim());
-  const corta = d => { const x = String(d).split('\n')[0].split(/(?<=[.!?])\s/)[0]; return x.length > 110 ? x.slice(0, 107) + '…' : x; };
-  const html = FN.map((s, i) => {
-    const its = s.items.map((f, j) => ({ f, j })).filter(({ f }) => !t || sinAcentos(f.cmd + ' ' + f.desc).includes(t));
-    if (!its.length) return '';
-    return `<section class="grupo"><div class="cab">${esc(s.titulo.toUpperCase())}</div>${its.map(({ f, j }) =>
-      `<button class="it" data-fn="${i}:${j}"><span class="nom" style="font-size:15px">${esc(f.cmd)}${f.uso ? ` <span style="color:var(--suave);font-weight:400">${esc(f.uso)}</span>` : ''}</span><span class="det">${esc(corta(f.desc))}</span></button>`).join('')}</section>`;
-  }).join('');
-  $('#todo').innerHTML = html || '<div class="vacio">No encontré nada con eso. Probá decírselo al bot con el micrófono.</div>';
+  const ps = sinAcentos($('#buscarFn').value).split(/\s+/).filter(Boolean);
+  $('#todo').innerHTML = AREAS.map((a, i) => {
+    const bs = a.grupos.flatMap((g, j) => g.f.map((f, k) => ({ f, j, k, t: sinAcentos(`${a.nombre} ${g.t} ${f[0]} ${f[1]}`) })))
+      .filter(x => ps.every(p => x.t.includes(p))).map(x => botonFn(x.f, i, x.j, x.k));
+    return bs.length ? `<section class="grupo" data-pinta="${a.id}"><div class="cab">${esc(a.nombre.toUpperCase())}</div><div class="fns">${bs.join('')}</div></section>` : '';
+  }).join('') || '<div class="vacio">No encontré nada con eso. Probá decírselo al bot con el micrófono.</div>';
 }
-$('#buscarFn').addEventListener('input', () => FN && pintarTodo());
-$('#todo').addEventListener('click', e => {
+$('#buscarFn').addEventListener('input', pintarTodo);
+document.addEventListener('click', e => {
   const b = e.target.closest('[data-fn]'); if (!b) return;
-  const [i, j] = b.dataset.fn.split(':').map(Number); const f = FN[i].items[j];
+  const [i, j, k] = b.dataset.fn.split(':').map(Number), [texto, cmd, pide] = AREAS[i].grupos[j].f[k];
+  if (!pide) return correrEnApp(cmd);
   abrirHablar();
-  if (f.pide) {
-    charla.push({ texto: `${f.cmd} ${f.uso}\n\n${f.desc}\n\n✍️ Completalo abajo (o decilo con el micrófono).`, botones: [] }); pintarCharla();
-    $('#escribir').value = f.cmd + ' '; setTimeout(() => $('#escribir').focus(), 100);
-  } else decirAlBot({ texto: f.cmd }, f.cmd);
+  charla.push({ texto: `${texto}\n\n✍️ Escribí abajo, después de ${cmd}, ${pide}. O decilo con el micrófono.`, botones: [] }); pintarCharla();
+  $('#escribir').value = cmd + ' '; setTimeout(() => $('#escribir').focus(), 100);
+});
+
+// ---------- Cómo llegar a un cliente ----------
+async function cargarLlegar() {
+  $('#llegar').innerHTML = cargando('Buscando las direcciones…');
+  try { CC = (await alBot('app_clientes_cc')).clientes || []; pintarLlegar(); }
+  catch (e) { $('#llegar').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+const mapaDe = d => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(/argentina/i.test(d) ? d : d + ', Argentina') + '&travelmode=driving';
+function pintarLlegar() {
+  if (CC.length && CC.every(c => c.direccion === undefined)) { $('#llegar').innerHTML = '<div class="vacio">Falta actualizar el bot: mandale /actualizar y volvé a entrar.</div>'; return; }
+  const t = sinAcentos($('#buscarLlegar').value.trim());
+  const l = CC.filter(c => !t || sinAcentos(`${c.nombre} ${c.direccion || ''} ${c.zona || ''}`).includes(t));
+  // Primero los que tienen algo para entregar; al final los que no tienen dirección
+  const orden = c => (String(c.direccion || '').trim() ? 0 : 2) + (c.pendientes > 0 ? 0 : 1);
+  l.sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre, 'es'));
+  $('#llegar').innerHTML = l.length ? `<section class="grupo">${l.map(c => {
+    const d = String(c.direccion || '').trim();
+    return `<button class="it" ${d ? `data-mapa="${esc(mapaDe(d))}"` : `data-sindir="${c.id}"`}><span class="fila1"><span class="nom">${esc(c.nombre)}</span>${c.pendientes > 0 ? '<span class="chip ok">Tiene pedido</span>' : ''}</span>` +
+      `<span class="det">${d ? '📍 ' + esc(d) : 'Sin dirección: tocá para cargarla en su ficha'}</span></button>`;
+  }).join('')}</section>` : '<div class="vacio">No hay clientes así.</div>';
+}
+$('#buscarLlegar').addEventListener('input', pintarLlegar);
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-mapa]'); if (m) return abrirLink(m.dataset.mapa);
+  const s = e.target.closest('[data-sindir]'); if (s) { abrirFicha(Number(s.dataset.sindir)); editando = 'direccion'; }
 });
 
 // ---------- Compras ----------
