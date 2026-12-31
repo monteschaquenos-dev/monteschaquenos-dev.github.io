@@ -180,6 +180,13 @@
   [data-area="avisos"], [data-pinta="avisos"] { --c1: #EFE5DA; --c2: #5A2410; }
   .menu button small { display: block; font-size: 12px; font-weight: 500; color: var(--suave); margin-top: 2px; }
   #vInicio main, #vArea main, #vTodo main, #vLlegar main { padding-bottom: 80px; }
+  /* 31/12 (Víctor): en la computadora, al pararse con el mouse en un área se despliega todo lo que tiene */
+  #desplegado { position: fixed; z-index: 30; background: var(--tarjeta); border-radius: 16px; border-top: 5px solid var(--c2); box-shadow: 0 4px 10px #5a2a1026, 0 18px 48px #5a2a1040; padding: 12px 8px; overflow-y: auto; column-gap: 8px; }
+  #desplegado section { break-inside: avoid; padding-bottom: 8px; }
+  #desplegado h4 { margin: 0; padding: 4px 10px; font-size: 11px; letter-spacing: .05em; color: var(--c2); }
+  #desplegado button { display: block; width: 100%; padding: 6px 10px; border: none; border-radius: 8px; background: none; color: var(--texto); font: 500 14px/1.25 Figtree, sans-serif; text-align: left; }
+  #desplegado button.pant { font-weight: 700; color: var(--c2); }
+  #desplegado button:hover, #desplegado button:focus-visible { background: var(--c1); outline: none; }
   #vArea header { box-shadow: inset 0 -6px 0 var(--c2); }
   .fns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
   .fns button { min-height: 58px; padding: 9px 11px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c2) 22%, transparent); background: color-mix(in srgb, var(--c1) 38%, #FFFFFF); color: var(--texto); font: 600 14px/1.25 Figtree, sans-serif; text-align: left; }
@@ -1868,6 +1875,34 @@ $('#reparto').addEventListener('click', async e => {
 // ---------- Áreas: todas las funciones del bot a la vista (web/js/areas-app.js) ----------
 const botonFn = (f, i, j, k) => `<button class="${f[1][0] === '#' ? 'pant' : ''}" ${f[1][0] === '#' ? `data-ir="${f[1].slice(1)}"` : `data-fn="${i}:${j}:${k}"`}>${esc(f[0])}</button>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-area]'); if (b) abrirArea(b.dataset.area); });
+// Menú desplegable de cada área, solo con mouse: se abre al pararse encima y se cierra al salir, al elegir o con Escape
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const d = document.createElement('div'); d.id = 'desplegado'; d.hidden = true; document.body.appendChild(d);
+  let abrir, cerrar;
+  const ocultar = () => { clearTimeout(abrir); clearTimeout(cerrar); d.hidden = true; };
+  const salir = () => { clearTimeout(abrir); clearTimeout(cerrar); cerrar = setTimeout(ocultar, 250); };
+  const desplegar = b => {
+    clearTimeout(cerrar);
+    const i = AREAS.findIndex(a => a.id === b.dataset.area), a = AREAS[i]; if (!a || vista !== 'inicio') return;
+    d.dataset.pinta = a.id;
+    d.innerHTML = a.grupos.map((g, j) => `<section><h4>${esc(g.t.toUpperCase())}</h4>${g.f.map((f, k) => botonFn(f, i, j, k)).join('')}</section>`).join('');
+    const W = innerWidth, H = innerHeight, r = b.getBoundingClientRect(), m = 10;
+    const cols = W >= 1000 ? 2 : 1, ancho = Math.min(cols * 290, W - 2 * m);
+    d.style.columnCount = cols; d.style.width = ancho + 'px'; d.style.maxHeight = (H - 2 * m) + 'px'; d.scrollTop = 0; d.hidden = false;
+    // Al costado del botón, pegado (del lado donde entra), y corrido para que se vea entero
+    const x = r.right + ancho + m <= W ? r.right - 4 : r.left - ancho + 4 >= m ? r.left - ancho + 4 : W - ancho - m;
+    d.style.left = x + 'px'; d.style.top = Math.max(m, Math.min(r.top, H - d.offsetHeight - m)) + 'px';
+  };
+  document.querySelectorAll('.menu [data-area]').forEach(b => {
+    b.addEventListener('mouseenter', () => { clearTimeout(cerrar); clearTimeout(abrir); abrir = setTimeout(() => desplegar(b), d.hidden ? 180 : 220); });
+    b.addEventListener('mouseleave', salir);
+  });
+  d.addEventListener('mouseenter', () => { clearTimeout(cerrar); clearTimeout(abrir); });
+  d.addEventListener('mouseleave', salir);
+  document.addEventListener('click', ocultar);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') ocultar(); });
+  window.addEventListener('scroll', ocultar); window.addEventListener('resize', ocultar);
+}
 function abrirArea(id) { areaId = id; mostrar('area'); pintarArea(); }
 function pintarArea() {
   const i = AREAS.findIndex(a => a.id === areaId), a = AREAS[i]; if (!a) return irInicio();
